@@ -1,6 +1,6 @@
 # Swiss Weather (MeteoSwiss) for Home Assistant
 
-[![CI](https://img.shields.io/github/actions/workflow/status/vaicys/swiss-weather/validate.yaml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/vaicys/swiss-weather/actions/workflows/validate.yaml) [![Release](https://img.shields.io/github/v/release/vaicys/swiss-weather?style=for-the-badge&logo=github&logoColor=white&label=Release&color=41BDF5)](https://github.com/vaicys/swiss-weather/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/vaicys/swiss-weather/validate.yaml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/vaicys/swiss-weather/actions/workflows/validate.yaml) [![Release](https://img.shields.io/github/v/release/vaicys/swiss-weather?sort=date&style=for-the-badge&logo=github&logoColor=white&label=Release&color=41BDF5)](https://github.com/vaicys/swiss-weather/releases/latest)
 
 Bring live Swiss weather conditions and forecasts from **MeteoSwiss** into Home Assistant—no account or API key required.
 
