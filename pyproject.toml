@@ -1,0 +1,11 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not integration'"
+markers = [
+    "integration: live network tests against MeteoSwiss and geo.admin.ch endpoints",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100

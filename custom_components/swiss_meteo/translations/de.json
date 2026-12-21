@@ -1,0 +1,159 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Swiss Weather (MeteoSwiss) einrichten — Standort",
+        "description": "Nach einer Adresse suchen, den Standort manuell auf der Karte auswählen oder die Koordinaten manuell eingeben",
+        "data": {
+          "location": "Standort"
+        }
+      },
+      "station": {
+        "title": "Wetterstation auswählen",
+        "description": "Die nächstgelegene SwissMetNet-Wetterstation zu {plz} ist vorausgewählt. Bestätigen oder ändern Sie die Station und die Aktualisierungsintervalle.",
+        "data": {
+          "station": "Wetterstation",
+          "station_interval": "Aktualisierungsintervall Wetterstation",
+          "forecast_interval": "Aktualisierungsintervall Vorhersage"
+        }
+      },
+      "sensors": {
+        "title": "Sensoren auswählen",
+        "description": "Wählen Sie die zu aktivierenden Sensoren für {plz} ({station}). Aktuelle Live-Messwerte werden in Klammern angezeigt.",
+        "data": {
+          "enabled_sensors": "Aktivierte Sensoren"
+        }
+      },
+      "reconfigure": {
+        "title": "Swiss Weather (MeteoSwiss) neu konfigurieren — Standort",
+        "description": "Nach einer Adresse suchen, den Standort manuell auf der Karte auswählen oder die Koordinaten manuell eingeben",
+        "data": {
+          "location": "Standort"
+        }
+      },
+      "reconfigure_station": {
+        "title": "Wetterstation auswählen",
+        "description": "Bestätigen oder ändern Sie die Wetterstation für {plz} (nach Entfernung sortiert) sowie die Aktualisierungsintervalle.",
+        "data": {
+          "station": "Wetterstation",
+          "station_interval": "Aktualisierungsintervall Wetterstation",
+          "forecast_interval": "Aktualisierungsintervall Vorhersage"
+        }
+      },
+      "reconfigure_sensors": {
+        "title": "Sensoren auswählen",
+        "description": "Wählen Sie die zu aktivierenden Sensoren für {plz} ({station}). Aktuelle Live-Messwerte werden in Klammern angezeigt.",
+        "data": {
+          "enabled_sensors": "Aktivierte Sensoren"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zu MeteoSchweiz fehlgeschlagen. Bitte prüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.",
+      "plz_not_detected": "Für diesen Standort konnte keine Schweizer Postleitzahl erkannt werden. Geben Sie eine 4-stellige PLZ ein oder wählen Sie einen Standort in der Schweiz.",
+      "invalid_station": "Ungültiger oder nicht erreichbarer Wetterstationscode."
+    },
+    "abort": {
+      "already_configured": "Diese Kombination aus Postleitzahl und Wetterstation ist bereits konfiguriert.",
+      "reconfigure_successful": "Konfiguration von Swiss Weather (MeteoSwiss) aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Swiss Weather (MeteoSwiss) Optionen — Standort",
+        "description": "Nach einer Adresse suchen, den Standort manuell auf der Karte auswählen oder die Koordinaten manuell eingeben",
+        "data": {
+          "location": "Standort"
+        }
+      },
+      "station": {
+        "title": "Wetterstation auswählen",
+        "description": "Bestätigen oder ändern Sie die Wetterstation für {plz} (nach Entfernung sortiert) sowie die Aktualisierungsintervalle.",
+        "data": {
+          "station": "Wetterstation",
+          "station_interval": "Aktualisierungsintervall Wetterstation",
+          "forecast_interval": "Aktualisierungsintervall Vorhersage"
+        }
+      },
+      "sensors": {
+        "title": "Sensoren auswählen",
+        "description": "Wählen Sie die zu aktivierenden Sensoren für {plz} ({station}). Aktuelle Live-Messwerte werden in Klammern angezeigt.",
+        "data": {
+          "enabled_sensors": "Aktivierte Sensoren"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zu MeteoSchweiz fehlgeschlagen. Bitte prüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.",
+      "plz_not_detected": "Für diesen Standort konnte keine Schweizer Postleitzahl erkannt werden. Geben Sie eine 4-stellige PLZ ein oder wählen Sie einen Standort in der Schweiz.",
+      "invalid_station": "Ungültiger oder nicht erreichbarer Wetterstationscode."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "condition": {
+        "name": "Wetterbedingungen",
+        "state": {
+          "clear-night": "Klar, Nacht",
+          "cloudy": "Bewölkt",
+          "exceptional": "Aussergewöhnlich",
+          "fog": "Nebel",
+          "hail": "Hagel",
+          "lightning": "Gewitter",
+          "lightning-rainy": "Gewitter mit Regen",
+          "partlycloudy": "Teilweise bewölkt",
+          "pouring": "Starkregen",
+          "rainy": "Regnerisch",
+          "snowy": "Schnee",
+          "snowy-rainy": "Schneeregen",
+          "sunny": "Sonnig",
+          "windy": "Windig",
+          "windy-variant": "Windig, bewölkt"
+        }
+      },
+      "dew_point": {
+        "name": "Taupunkt"
+      },
+      "humidity": {
+        "name": "Luftfeuchtigkeit"
+      },
+      "precipitation_10m": {
+        "name": "Niederschlag"
+      },
+      "forecast_today_precipitation": {
+        "name": "Niederschlag, heute"
+      },
+      "forecast_tomorrow_precipitation": {
+        "name": "Niederschlag, morgen"
+      },
+      "pressure": {
+        "name": "Luftdruck"
+      },
+      "sunshine_10m": {
+        "name": "Sonnenschein, 10 Minuten"
+      },
+      "local_temperature": {
+        "name": "Temperatur"
+      },
+      "forecast_today_temp_max": {
+        "name": "Temperatur, Höchstwert"
+      },
+      "forecast_today_temp_min": {
+        "name": "Temperatur, Tiefstwert"
+      },
+      "station_temperature": {
+        "name": "Temperatur, Station"
+      },
+      "wind_bearing": {
+        "name": "Wind, Richtung"
+      },
+      "wind_gust": {
+        "name": "Wind, Böen"
+      },
+      "wind_speed": {
+        "name": "Wind, Geschwindigkeit"
+      }
+    }
+  }
+}

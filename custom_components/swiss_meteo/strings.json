@@ -1,0 +1,159 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Swiss Weather (MeteoSwiss) — Location",
+        "description": "Search for an address, select it manually on the map or manually enter the coordinates",
+        "data": {
+          "location": "Location"
+        }
+      },
+      "station": {
+        "title": "Select weather station",
+        "description": "Closest SwissMetNet weather station to {plz} is pre-selected. Confirm or change the station and update intervals.",
+        "data": {
+          "station": "Weather Station",
+          "station_interval": "Weather station update interval",
+          "forecast_interval": "Forecast update interval"
+        }
+      },
+      "sensors": {
+        "title": "Select sensors",
+        "description": "Choose which sensors to enable for {plz} ({station}). Current live readings are shown in parentheses.",
+        "data": {
+          "enabled_sensors": "Enabled sensors"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Swiss Weather (MeteoSwiss) — Location",
+        "description": "Search for an address, select it manually on the map or manually enter the coordinates",
+        "data": {
+          "location": "Location"
+        }
+      },
+      "reconfigure_station": {
+        "title": "Select weather station",
+        "description": "Confirm or change the weather station for {plz} (sorted by distance) and update intervals.",
+        "data": {
+          "station": "Weather Station",
+          "station_interval": "Weather station update interval",
+          "forecast_interval": "Forecast update interval"
+        }
+      },
+      "reconfigure_sensors": {
+        "title": "Select sensors",
+        "description": "Choose which sensors to enable for {plz} ({station}). Current live readings are shown in parentheses.",
+        "data": {
+          "enabled_sensors": "Enabled sensors"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to MeteoSwiss. Please check your network and try again.",
+      "plz_not_detected": "Could not detect a Swiss postal code for this location. Enter a 4-digit PLZ or pick a location inside Switzerland.",
+      "invalid_station": "Invalid or unreachable weather station code."
+    },
+    "abort": {
+      "already_configured": "This postal code and weather station combination is already configured.",
+      "reconfigure_successful": "Swiss Weather (MeteoSwiss) configuration updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Swiss Weather (MeteoSwiss) Options — Location",
+        "description": "Search for an address, select it manually on the map or manually enter the coordinates",
+        "data": {
+          "location": "Location"
+        }
+      },
+      "station": {
+        "title": "Select weather station",
+        "description": "Confirm or change the weather station for {plz} (sorted by distance) and update intervals.",
+        "data": {
+          "station": "Weather Station",
+          "station_interval": "Weather station update interval",
+          "forecast_interval": "Forecast update interval"
+        }
+      },
+      "sensors": {
+        "title": "Select sensors",
+        "description": "Choose which sensors to enable for {plz} ({station}). Current live readings are shown in parentheses.",
+        "data": {
+          "enabled_sensors": "Enabled sensors"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to MeteoSwiss. Please check your network and try again.",
+      "plz_not_detected": "Could not detect a Swiss postal code for this location. Enter a 4-digit PLZ or pick a location inside Switzerland.",
+      "invalid_station": "Invalid or unreachable weather station code."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "condition": {
+        "name": "Conditions",
+        "state": {
+          "clear-night": "Clear, night",
+          "cloudy": "Cloudy",
+          "exceptional": "Exceptional",
+          "fog": "Fog",
+          "hail": "Hail",
+          "lightning": "Lightning",
+          "lightning-rainy": "Lightning, rainy",
+          "partlycloudy": "Partly cloudy",
+          "pouring": "Pouring",
+          "rainy": "Rainy",
+          "snowy": "Snowy",
+          "snowy-rainy": "Snowy, rainy",
+          "sunny": "Sunny",
+          "windy": "Windy",
+          "windy-variant": "Windy, cloudy"
+        }
+      },
+      "dew_point": {
+        "name": "Dew point"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "precipitation_10m": {
+        "name": "Precipitation"
+      },
+      "forecast_today_precipitation": {
+        "name": "Precipitation, today"
+      },
+      "forecast_tomorrow_precipitation": {
+        "name": "Precipitation, tomorrow"
+      },
+      "pressure": {
+        "name": "Pressure"
+      },
+      "sunshine_10m": {
+        "name": "Sunshine, 10-minute"
+      },
+      "local_temperature": {
+        "name": "Temperature"
+      },
+      "forecast_today_temp_max": {
+        "name": "Temperature, high"
+      },
+      "forecast_today_temp_min": {
+        "name": "Temperature, low"
+      },
+      "station_temperature": {
+        "name": "Temperature, station"
+      },
+      "wind_bearing": {
+        "name": "Wind, bearing"
+      },
+      "wind_gust": {
+        "name": "Wind, gust"
+      },
+      "wind_speed": {
+        "name": "Wind, speed"
+      }
+    }
+  }
+}

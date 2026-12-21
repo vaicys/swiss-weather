@@ -1,0 +1,75 @@
+"""Unit tests ensuring strings.json and all locale translations stay in sync."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+
+import pytest
+
+from custom_components.swiss_meteo.const import ALL_SENSOR_KEYS, HA_CONDITION_TO_ICON
+
+COMPONENT_DIR = Path(__file__).resolve().parent.parent / "custom_components" / "swiss_meteo"
+STRINGS_PATH = COMPONENT_DIR / "strings.json"
+TRANSLATIONS_DIR = COMPONENT_DIR / "translations"
+EXPECTED_LOCALES = ("en", "de", "fr", "it")
+
+_PLACEHOLDER_RE = re.compile(r"\{[a-zA-Z0-9_]+\}")
+
+
+def _flatten_keys(data: dict, prefix: str = "") -> dict[str, str]:
+    flat: dict[str, str] = {}
+    for key, value in data.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            flat.update(_flatten_keys(value, path))
+        else:
+            assert isinstance(value, str), f"Expected string leaf at {path}, got {type(value)}"
+            flat[path] = value
+    return flat
+
+
+def _load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_strings_and_english_translation_match_exactly() -> None:
+    strings_data = _load_json(STRINGS_PATH)
+    en_data = _load_json(TRANSLATIONS_DIR / "en.json")
+    assert en_data == strings_data
+
+
+@pytest.mark.parametrize("locale", EXPECTED_LOCALES)
+def test_translation_keys_and_placeholders_match_strings(locale: str) -> None:
+    strings_flat = _flatten_keys(_load_json(STRINGS_PATH))
+    locale_path = TRANSLATIONS_DIR / f"{locale}.json"
+    assert locale_path.is_file(), f"Missing translation file: {locale_path}"
+    locale_flat = _flatten_keys(_load_json(locale_path))
+
+    missing = sorted(set(strings_flat) - set(locale_flat))
+    extra = sorted(set(locale_flat) - set(strings_flat))
+    assert not missing, f"{locale}.json missing keys: {missing}"
+    assert not extra, f"{locale}.json has extra keys: {extra}"
+
+    for key, base_val in strings_flat.items():
+        loc_val = locale_flat[key]
+        assert len(loc_val) > 0, f"{locale}.json has empty string at {key}"
+        assert loc_val == loc_val.strip(), (
+            f"{locale}.json has leading or trailing whitespace at {key}: {loc_val!r}"
+        )
+        base_ph = sorted(_PLACEHOLDER_RE.findall(base_val))
+        loc_ph = sorted(_PLACEHOLDER_RE.findall(loc_val))
+        assert loc_ph == base_ph, (
+            f"Placeholder mismatch in {locale}.json at {key}: "
+            f"expected {base_ph}, got {loc_ph}"
+        )
+
+
+def test_translations_cover_all_sensors_and_conditions() -> None:
+    strings_data = _load_json(STRINGS_PATH)
+    sensor_entries = strings_data["entity"]["sensor"]
+
+    assert set(sensor_entries.keys()) == set(ALL_SENSOR_KEYS)
+    condition_states = sensor_entries["condition"]["state"]
+    assert set(condition_states.keys()) == set(HA_CONDITION_TO_ICON.keys())

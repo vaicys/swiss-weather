@@ -1,0 +1,85 @@
+"""DataUpdateCoordinators for the Swiss Meteo integration."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import timedelta
+import logging
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from .api import (
+    PlzForecastData,
+    SmnObservation,
+    SwissMeteoApiClient,
+    SwissMeteoError,
+)
+from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class SwissMeteoStationCoordinator(DataUpdateCoordinator[SmnObservation]):
+    """Coordinator for live SwissMetNet (SMN) weather station observations."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        client: SwissMeteoApiClient,
+        station_abbr: str,
+        update_interval_minutes: int,
+    ) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}_station_{station_abbr.lower()}",
+            update_interval=timedelta(minutes=update_interval_minutes),
+        )
+        self.client = client
+        self.station_abbr = station_abbr.upper()
+
+    async def _async_update_data(self) -> SmnObservation:
+        try:
+            return await self.client.async_fetch_station_observation(self.station_abbr)
+        except SwissMeteoError as err:
+            raise UpdateFailed(
+                f"Failed to fetch SMN station {self.station_abbr}: {err}"
+            ) from err
+
+
+class SwissMeteoForecastCoordinator(DataUpdateCoordinator[PlzForecastData]):
+    """Coordinator for localized MeteoSwiss PLZ current weather and forecasts."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        client: SwissMeteoApiClient,
+        plz: str,
+        update_interval_minutes: int,
+    ) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}_forecast_{plz}",
+            update_interval=timedelta(minutes=update_interval_minutes),
+        )
+        self.client = client
+        self.plz = plz
+
+    async def _async_update_data(self) -> PlzForecastData:
+        try:
+            return await self.client.async_fetch_plz_forecast(self.plz)
+        except SwissMeteoError as err:
+            raise UpdateFailed(
+                f"Failed to fetch MeteoSwiss forecast for PLZ {self.plz}: {err}"
+            ) from err
+
+
+@dataclass(slots=True)
+class SwissMeteoRuntimeData:
+    """Runtime data stored on ConfigEntry.runtime_data."""
+
+    client: SwissMeteoApiClient
+    station_coordinator: SwissMeteoStationCoordinator
+    forecast_coordinator: SwissMeteoForecastCoordinator
