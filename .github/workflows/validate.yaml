@@ -9,6 +9,9 @@ on:
     - cron: "0 6 * * 1"  # Weekly live contract check against MeteoSwiss
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   hassfest:
     runs-on: ubuntu-latest
@@ -47,3 +50,65 @@ jobs:
         run: pip install pytest aiohttp
       - name: Run live MeteoSwiss contract tests
         run: pytest -v -m integration
+
+  release:
+    needs: [hassfest, hacs, unit-tests, integration-tests]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Publish CalVer GitHub Release if custom_components changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+
+          LATEST_TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')
+          if [ -n "$LATEST_TAG" ]; then
+            if git diff --quiet "$LATEST_TAG" HEAD -- custom_components/ hacs.json; then
+              echo "No changes in custom_components/ or hacs.json since ${LATEST_TAG}; skipping release."
+              exit 0
+            fi
+          fi
+
+          VERSION=$(python3 - <<'PY'
+          from datetime import datetime, timezone
+          import json
+          from pathlib import Path
+          import subprocess
+
+          now = datetime.now(timezone.utc)
+          base = f"{now.year}.{now.month}.{now.day}"
+          existing = set(
+              subprocess.check_output(["git", "tag", "--list"], text=True).splitlines()
+          )
+          version = base
+          suffix = 1
+          while f"v{version}" in existing or version in existing:
+              version = f"{base}.{suffix}"
+              suffix += 1
+
+          manifest_path = Path("custom_components/swiss_meteo/manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          manifest["version"] = version
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          print(version)
+          PY
+          )
+          TAG="v${VERSION}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add custom_components/swiss_meteo/manifest.json
+          git commit -m "chore: release ${TAG} [skip ci]"
+          git push origin HEAD:main
+
+          gh release create "$TAG" \
+            --target "$(git rev-parse HEAD)" \
+            --title "${TAG}" \
+            --generate-notes
