@@ -33,10 +33,10 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install test dependencies
-        run: pip install pytest aiohttp
-      - name: Run mocked unit tests
+        run: pip install pytest-homeassistant-custom-component "habluetooth<10"
+      - name: Run unit tests
         run: pytest -v -m "not integration"
 
   integration-tests:
@@ -45,11 +45,11 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install test dependencies
         run: pip install pytest aiohttp
       - name: Run live MeteoSwiss contract tests
-        run: pytest -v -m integration
+        run: pytest -v tests/test_integration_live.py -m integration
 
   release:
     needs: [hassfest, hacs, unit-tests, integration-tests]
