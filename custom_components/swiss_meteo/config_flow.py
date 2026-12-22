@@ -81,7 +81,21 @@ async def _async_entry_map_location(
     client: SwissMeteoApiClient,
     entry: ConfigEntry,
 ) -> dict[str, float]:
-    """Return map coordinates centered on the entry's current PLZ (or HA home fallback)."""
+    """Return map coordinates for the entry's saved location (or geocoded PLZ / HA home fallback)."""
+    saved_location = get_entry_value(entry, CONF_LOCATION, None)
+    if (
+        isinstance(saved_location, dict)
+        and "latitude" in saved_location
+        and "longitude" in saved_location
+    ):
+        try:
+            return {
+                "latitude": float(saved_location["latitude"]),
+                "longitude": float(saved_location["longitude"]),
+            }
+        except (TypeError, ValueError):
+            pass
+
     existing_plz = str(get_entry_value(entry, CONF_PLZ, "")).strip()
     if existing_plz.isdigit() and len(existing_plz) == 4:
         try:
@@ -96,9 +110,11 @@ async def _async_entry_map_location(
 def _build_location_schema(default_location: dict[str, float]) -> vol.Schema:
     return vol.Schema(
         {
-            vol.Required(CONF_LOCATION, default=default_location): LocationSelector(
-                LocationSelectorConfig(radius=False)
-            ),
+            vol.Required(
+                CONF_LOCATION,
+                default=default_location,
+                description={"suggested_value": default_location},
+            ): LocationSelector(LocationSelectorConfig(radius=False)),
         }
     )
 
@@ -159,11 +175,28 @@ def _build_station_schema(
     else:
         station_field = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
 
+    station_interval_str = str(
+        default_station_interval
+        if default_station_interval in STATION_INTERVAL_OPTIONS
+        else DEFAULT_STATION_INTERVAL
+    )
+    forecast_interval_str = str(
+        default_forecast_interval
+        if default_forecast_interval in FORECAST_INTERVAL_OPTIONS
+        else DEFAULT_FORECAST_INTERVAL
+    )
+
     schema = vol.Schema(
         {
-            vol.Required(CONF_STATION, default=selected_station): station_field,
             vol.Required(
-                CONF_STATION_INTERVAL, default=str(default_station_interval)
+                CONF_STATION,
+                default=selected_station,
+                description={"suggested_value": selected_station},
+            ): station_field,
+            vol.Required(
+                CONF_STATION_INTERVAL,
+                default=station_interval_str,
+                description={"suggested_value": station_interval_str},
             ): SelectSelector(
                 SelectSelectorConfig(
                     options=station_interval_options,
@@ -171,7 +204,9 @@ def _build_station_schema(
                 )
             ),
             vol.Required(
-                CONF_FORECAST_INTERVAL, default=str(default_forecast_interval)
+                CONF_FORECAST_INTERVAL,
+                default=forecast_interval_str,
+                description={"suggested_value": forecast_interval_str},
             ): SelectSelector(
                 SelectSelectorConfig(
                     options=forecast_interval_options,
@@ -197,6 +232,7 @@ def _build_sensors_schema(
             vol.Required(
                 CONF_ENABLED_SENSORS,
                 default=default_selected,
+                description={"suggested_value": default_selected},
             ): SelectSelector(
                 SelectSelectorConfig(
                     options=sensor_options,
@@ -391,6 +427,11 @@ class SwissMeteoConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
                 if self._selected_locality:
                     cleaned[CONF_LOCATION_NAME] = self._selected_locality
+                if self._reference_coords is not None:
+                    cleaned[CONF_LOCATION] = {
+                        "latitude": self._reference_coords[0],
+                        "longitude": self._reference_coords[1],
+                    }
 
                 self._pending_config = cleaned
                 self._preview_observation = observation
@@ -517,6 +558,11 @@ class SwissMeteoConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
                 if self._selected_locality:
                     cleaned[CONF_LOCATION_NAME] = self._selected_locality
+                if self._reference_coords is not None:
+                    cleaned[CONF_LOCATION] = {
+                        "latitude": self._reference_coords[0],
+                        "longitude": self._reference_coords[1],
+                    }
 
                 self._pending_config = cleaned
                 self._preview_observation = observation
@@ -681,6 +727,11 @@ class SwissMeteoOptionsFlow(OptionsFlow):
                 }
                 if self._selected_locality:
                     cleaned[CONF_LOCATION_NAME] = self._selected_locality
+                if self._reference_coords is not None:
+                    cleaned[CONF_LOCATION] = {
+                        "latitude": self._reference_coords[0],
+                        "longitude": self._reference_coords[1],
+                    }
                 self._pending_options = cleaned
                 self._preview_observation = observation
                 return await self.async_step_sensors()
