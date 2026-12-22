@@ -302,11 +302,13 @@ def test_build_sensor_preview_options() -> None:
     assert labels["local_temperature"] == "Temperature (5.2 °C)"
     assert labels["station_temperature"] == "Temperature, station (4.4 °C)"
     assert labels["condition"] == "Conditions (⛅ Partly cloudy)"
-    assert labels["humidity"] == "Humidity (79.5 %)"
-    assert labels["precipitation_10m"] == "Precipitation (0.2 mm)"
+    assert labels["humidity"] == "Humidity (80%)"
+    assert labels["precipitation_10m"] == "Precipitation (0 mm)"
+    assert labels["forecast_today_precipitation"] == "Precipitation, today (2 mm)"
+    assert labels["pressure"] == "Pressure (1018 hPa)"
     assert labels["wind_bearing"] == "Wind, bearing (245°)"
-    assert labels["forecast_today_temp_max"] == "Temperature, high (7 °C)"
-    assert labels["forecast_today_temp_min"] == "Temperature, low (1 °C)"
+    assert labels["forecast_today_temp_max"] == "Temperature, high (7.0 °C)"
+    assert labels["forecast_today_temp_min"] == "Temperature, low (1.0 °C)"
 
     missing_labels = dict(build_sensor_preview_options(None, None))
     assert missing_labels["humidity"] == "Humidity (unavailable)"

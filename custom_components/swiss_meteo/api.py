@@ -22,6 +22,7 @@ from .const import (
     METEOSWISS_ICON_TO_HA_CONDITION,
     PLZ_DETAIL_URL,
     REQUEST_TIMEOUT_SECONDS,
+    SENSOR_DISPLAY_PRECISION,
     SMN_META_STATIONS_URL,
     SMN_STATION_NOW_URL,
     USER_AGENT,
@@ -400,17 +401,23 @@ def parse_plz_detail(plz: str, payload: dict[str, Any], now_utc: datetime | None
     )
 
 
-def _format_value(value: float | str | None, unit: str = "") -> str:
+def _format_value(
+    value: float | str | None,
+    unit: str = "",
+    precision: int | None = None,
+) -> str:
     """Format a live sensor reading for setup preview labels."""
     if value is None:
         return "unavailable"
     if isinstance(value, str):
         return value
-    # Render clean numbers without trailing .0 for whole integers like degrees or W/m²
-    formatted = f"{int(value)}" if value == int(value) and unit in ("°", "W/m²", "min") else f"{value:g}"
+    if precision is not None:
+        formatted = f"{round(value)}" if precision == 0 else f"{value:.{precision}f}"
+    else:
+        formatted = f"{value:g}"
     if not unit:
         return formatted
-    return f"{formatted}{unit}" if unit == "°" else f"{formatted} {unit}"
+    return f"{formatted}{unit}" if unit in ("°", "%") else f"{formatted} {unit}"
 
 
 def build_sensor_preview_options(
@@ -450,7 +457,10 @@ def build_sensor_preview_options(
     items.sort(key=lambda item: item[1].lower())
 
     return [
-        (key, f"{label} ({_format_value(value, unit)})")
+        (
+            key,
+            f"{label} ({_format_value(value, unit, SENSOR_DISPLAY_PRECISION.get(key))})",
+        )
         for key, label, value, unit in items
     ]
 

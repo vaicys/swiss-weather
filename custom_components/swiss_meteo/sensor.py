@@ -31,6 +31,7 @@ from .const import (
     CONF_ENABLED_SENSORS,
     HA_CONDITION_TO_ICON,
     HA_NIGHT_CONDITION_TO_ICON,
+    SENSOR_DISPLAY_PRECISION,
 )
 from .coordinator import SwissMeteoForecastCoordinator, SwissMeteoStationCoordinator
 from .entity import SwissMeteoEntity, get_entry_value
@@ -58,6 +59,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["station_temperature"],
         value_fn=lambda data: data.temperature,
     ),
     SwissMeteoStationSensorDescription(
@@ -66,6 +68,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         device_class=SensorDeviceClass.HUMIDITY,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["humidity"],
         value_fn=lambda data: data.humidity,
     ),
     SwissMeteoStationSensorDescription(
@@ -74,6 +77,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["dew_point"],
         value_fn=lambda data: data.dew_point,
     ),
     SwissMeteoStationSensorDescription(
@@ -82,6 +86,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfPressure.HPA,
         device_class=SensorDeviceClass.ATMOSPHERIC_PRESSURE,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["pressure"],
         value_fn=lambda data: data.pressure_qnh,
     ),
     SwissMeteoStationSensorDescription(
@@ -90,6 +95,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
         device_class=SensorDeviceClass.WIND_SPEED,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["wind_speed"],
         value_fn=lambda data: data.wind_speed,
     ),
     SwissMeteoStationSensorDescription(
@@ -98,6 +104,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
         device_class=SensorDeviceClass.WIND_SPEED,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["wind_gust"],
         value_fn=lambda data: data.wind_gust,
     ),
     SwissMeteoStationSensorDescription(
@@ -106,6 +113,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         icon="mdi:compass-outline",
         native_unit_of_measurement=DEGREE,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["wind_bearing"],
         value_fn=lambda data: data.wind_bearing,
     ),
     SwissMeteoStationSensorDescription(
@@ -114,6 +122,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
         device_class=SensorDeviceClass.PRECIPITATION,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["precipitation_10m"],
         value_fn=lambda data: data.precipitation_10m,
     ),
     SwissMeteoStationSensorDescription(
@@ -123,6 +132,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["sunshine_10m"],
         value_fn=lambda data: data.sunshine_10m,
     ),
 )
@@ -134,6 +144,7 @@ LOCAL_CURRENT_SENSOR_DESCRIPTIONS: tuple[SwissMeteoForecastSensorDescription, ..
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["local_temperature"],
         value_fn=lambda data: data.current_temperature,
     ),
     SwissMeteoForecastSensorDescription(
@@ -168,6 +179,7 @@ FORECAST_SENSOR_DESCRIPTIONS: tuple[SwissMeteoForecastSensorDescription, ...] = 
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["forecast_today_temp_max"],
         value_fn=lambda data: _daily_field(data, 0, "temperature_max"),
     ),
     SwissMeteoForecastSensorDescription(
@@ -176,6 +188,7 @@ FORECAST_SENSOR_DESCRIPTIONS: tuple[SwissMeteoForecastSensorDescription, ...] = 
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["forecast_today_temp_min"],
         value_fn=lambda data: _daily_field(data, 0, "temperature_min"),
     ),
     SwissMeteoForecastSensorDescription(
@@ -184,6 +197,7 @@ FORECAST_SENSOR_DESCRIPTIONS: tuple[SwissMeteoForecastSensorDescription, ...] = 
         native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
         device_class=SensorDeviceClass.PRECIPITATION,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["forecast_today_precipitation"],
         value_fn=lambda data: _daily_field(data, 0, "precipitation"),
     ),
     SwissMeteoForecastSensorDescription(
@@ -192,6 +206,7 @@ FORECAST_SENSOR_DESCRIPTIONS: tuple[SwissMeteoForecastSensorDescription, ...] = 
         native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
         device_class=SensorDeviceClass.PRECIPITATION,
         state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=SENSOR_DISPLAY_PRECISION["forecast_tomorrow_precipitation"],
         value_fn=lambda data: _daily_field(data, 1, "precipitation"),
     ),
 )

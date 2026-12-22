@@ -40,6 +40,24 @@ ALL_SENSOR_KEYS: Final[tuple[str, ...]] = (
     "wind_speed",
 )
 
+# Default decimal precision per numeric sensor (shared by entities & setup previews)
+SENSOR_DISPLAY_PRECISION: Final[dict[str, int]] = {
+    "dew_point": 1,
+    "humidity": 0,
+    "precipitation_10m": 0,
+    "forecast_today_precipitation": 0,
+    "forecast_tomorrow_precipitation": 0,
+    "pressure": 0,
+    "sunshine_10m": 0,
+    "local_temperature": 1,
+    "forecast_today_temp_max": 1,
+    "forecast_today_temp_min": 1,
+    "station_temperature": 1,
+    "wind_bearing": 0,
+    "wind_gust": 1,
+    "wind_speed": 1,
+}
+
 STATION_INTERVAL_OPTIONS: Final[list[int]] = [10, 15, 30, 60]
 FORECAST_INTERVAL_OPTIONS: Final[list[int]] = [10, 30, 60, 180, 360]
 
