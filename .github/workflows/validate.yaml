@@ -47,9 +47,9 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install test dependencies
-        run: pip install pytest aiohttp
+        run: pip install pytest-homeassistant-custom-component "habluetooth<10"
       - name: Run live MeteoSwiss contract tests
-        run: pytest -v tests/test_integration_live.py -m integration
+        run: pytest -v -p no:homeassistant -p no:socket tests/test_integration_live.py -m integration
 
   release:
     needs: [hassfest, hacs, unit-tests, integration-tests]
