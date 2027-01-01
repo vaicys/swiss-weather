@@ -51,7 +51,12 @@ class SwissMeteoStationCoordinator(DataUpdateCoordinator[SmnObservation]):
             return await self.client.async_fetch_station_observation(self.station_abbr)
         except SwissMeteoError as err:
             raise UpdateFailed(
-                f"Failed to fetch SMN station {self.station_abbr}: {err}"
+                translation_domain=DOMAIN,
+                translation_key="station_fetch_failed",
+                translation_placeholders={
+                    "station": self.station_abbr,
+                    "error": str(err),
+                },
             ) from err
 
 
@@ -83,7 +88,12 @@ class SwissMeteoForecastCoordinator(DataUpdateCoordinator[PlzForecastData]):
             return await self.client.async_fetch_plz_forecast(self.plz)
         except SwissMeteoError as err:
             raise UpdateFailed(
-                f"Failed to fetch MeteoSwiss forecast for PLZ {self.plz}: {err}"
+                translation_domain=DOMAIN,
+                translation_key="forecast_fetch_failed",
+                translation_placeholders={
+                    "plz": self.plz,
+                    "error": str(err),
+                },
             ) from err
 
 

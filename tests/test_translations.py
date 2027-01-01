@@ -11,12 +11,13 @@ import pytest
 from custom_components.swiss_meteo.const import (
     ALL_SENSOR_KEYS,
     FORECAST_INTERVAL_OPTIONS,
-    HA_CONDITION_TO_ICON,
+    HA_WEATHER_CONDITIONS,
     STATION_INTERVAL_OPTIONS,
 )
 
 COMPONENT_DIR = Path(__file__).resolve().parent.parent / "custom_components" / "swiss_meteo"
 STRINGS_PATH = COMPONENT_DIR / "strings.json"
+ICONS_PATH = COMPONENT_DIR / "icons.json"
 TRANSLATIONS_DIR = COMPONENT_DIR / "translations"
 EXPECTED_LOCALES = ("en", "de", "fr", "it")
 
@@ -77,7 +78,7 @@ def test_translations_cover_all_sensors_and_conditions() -> None:
 
     assert set(sensor_entries.keys()) == set(ALL_SENSOR_KEYS)
     condition_states = sensor_entries["condition"]["state"]
-    assert set(condition_states.keys()) == set(HA_CONDITION_TO_ICON.keys())
+    assert set(condition_states.keys()) == set(HA_WEATHER_CONDITIONS)
 
     selectors = strings_data["selector"]
     assert set(selectors["station_interval"]["options"].keys()) == {
@@ -86,3 +87,15 @@ def test_translations_cover_all_sensors_and_conditions() -> None:
     assert set(selectors["forecast_interval"]["options"].keys()) == {
         str(m) for m in FORECAST_INTERVAL_OPTIONS
     }
+
+
+def test_icons_json_covers_all_condition_states() -> None:
+    icons_data = _load_json(ICONS_PATH)
+    sensor_icons = icons_data["entity"]["sensor"]
+
+    assert sensor_icons["wind_bearing"]["default"].startswith("mdi:")
+    assert sensor_icons["sunshine_10m"]["default"].startswith("mdi:")
+    cond_icons = sensor_icons["condition"]["state"]
+    assert set(cond_icons.keys()) == set(HA_WEATHER_CONDITIONS)
+    for icon in cond_icons.values():
+        assert icon.startswith("mdi:")

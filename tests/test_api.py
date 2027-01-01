@@ -19,7 +19,7 @@ from custom_components.swiss_meteo.api import (
     sort_stations_by_distance,
 )
 from custom_components.swiss_meteo.const import (
-    HA_CONDITION_TO_ICON,
+    HA_WEATHER_CONDITIONS,
     METEOSWISS_ICON_TO_HA_CONDITION,
 )
 
@@ -40,11 +40,9 @@ def test_map_meteoswiss_icon() -> None:
     assert map_meteoswiss_icon(1) == "sunny"
     assert map_meteoswiss_icon(101) == "clear-night"
     assert map_meteoswiss_icon(2) == "partlycloudy"
-    # Every MeteoSwiss mapped condition + clear-night must have a Home Assistant MDI icon
+    # Every MeteoSwiss mapped condition + clear-night must be a known HA condition
     all_conditions = set(METEOSWISS_ICON_TO_HA_CONDITION.values()) | {"clear-night"}
-    for cond in all_conditions:
-        assert cond in HA_CONDITION_TO_ICON
-        assert HA_CONDITION_TO_ICON[cond].startswith("mdi:weather-")
+    assert all_conditions <= set(HA_WEATHER_CONDITIONS)
     assert map_meteoswiss_icon(102) == "partlycloudy"
     assert map_meteoswiss_icon(17) == "rainy"
     assert map_meteoswiss_icon(20) == "pouring"

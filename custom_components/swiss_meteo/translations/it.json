@@ -63,6 +63,14 @@
       }
     }
   },
+  "exceptions": {
+    "station_fetch_failed": {
+      "message": "Impossibile recuperare i dati per la stazione meteo {station}: {error}"
+    },
+    "forecast_fetch_failed": {
+      "message": "Impossibile recuperare le previsioni per il NPA {plz}: {error}"
+    }
+  },
   "entity": {
     "sensor": {
       "condition": {

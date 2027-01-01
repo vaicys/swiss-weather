@@ -25,8 +25,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import PlzForecastData, SmnObservation
 from .const import (
-    HA_CONDITION_TO_ICON,
-    HA_NIGHT_CONDITION_TO_ICON,
+    HA_WEATHER_CONDITIONS,
     SENSOR_DISPLAY_PRECISION,
 )
 from .coordinator import (
@@ -51,7 +50,6 @@ class SwissMeteoForecastSensorDescription(SensorEntityDescription):
     """Description for a PLZ forecast or localized sensor."""
 
     value_fn: Callable[[PlzForecastData], float | str | None]
-    icon_fn: Callable[[PlzForecastData], str | None] | None = None
 
 
 STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
@@ -116,7 +114,6 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
     SwissMeteoStationSensorDescription(
         key="wind_bearing",
         translation_key="wind_bearing",
-        icon="mdi:compass-outline",
         native_unit_of_measurement=DEGREE,
         device_class=SensorDeviceClass.WIND_DIRECTION,
         state_class=SensorStateClass.MEASUREMENT,
@@ -136,7 +133,6 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
     SwissMeteoStationSensorDescription(
         key="sunshine_10m",
         translation_key="sunshine_10m",
-        icon="mdi:weather-sunny",
         native_unit_of_measurement=UnitOfTime.MINUTES,
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
@@ -160,15 +156,8 @@ LOCAL_CURRENT_SENSOR_DESCRIPTIONS: tuple[SwissMeteoForecastSensorDescription, ..
         key="condition",
         translation_key="condition",
         device_class=SensorDeviceClass.ENUM,
-        options=sorted(HA_CONDITION_TO_ICON.keys()),
+        options=list(HA_WEATHER_CONDITIONS),
         value_fn=lambda data: data.current_condition,
-        icon_fn=lambda data: (
-            HA_NIGHT_CONDITION_TO_ICON[data.current_condition]
-            if data.is_night and data.current_condition in HA_NIGHT_CONDITION_TO_ICON
-            else HA_CONDITION_TO_ICON.get(
-                data.current_condition or "", "mdi:weather-partly-cloudy"
-            )
-        ),
     ),
 )
 
@@ -296,11 +285,3 @@ class SwissMeteoForecastSensor(
         if data is None:
             return None
         return self.entity_description.value_fn(data)
-
-    @property
-    def icon(self) -> str | None:
-        if self.entity_description.icon_fn is not None:
-            data: PlzForecastData | None = self.coordinator.data
-            if data is not None:
-                return self.entity_description.icon_fn(data)
-        return super().icon

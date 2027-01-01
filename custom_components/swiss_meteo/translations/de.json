@@ -63,6 +63,14 @@
       }
     }
   },
+  "exceptions": {
+    "station_fetch_failed": {
+      "message": "Daten für Wetterstation {station} konnten nicht abgerufen werden: {error}"
+    },
+    "forecast_fetch_failed": {
+      "message": "Vorhersage für Postleitzahl {plz} konnte nicht abgerufen werden: {error}"
+    }
+  },
   "entity": {
     "sensor": {
       "condition": {

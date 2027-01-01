@@ -63,6 +63,14 @@
       }
     }
   },
+  "exceptions": {
+    "station_fetch_failed": {
+      "message": "Failed to fetch data for weather station {station}: {error}"
+    },
+    "forecast_fetch_failed": {
+      "message": "Failed to fetch forecast for postal code {plz}: {error}"
+    }
+  },
   "entity": {
     "sensor": {
       "condition": {

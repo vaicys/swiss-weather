@@ -127,27 +127,21 @@ METEOSWISS_ICON_TO_HA_CONDITION: Final[dict[int, str]] = {
     42: "snowy",           # very cloudy, thundery snow showers
 }
 
-# Mapping from Home Assistant standard weather conditions to MDI icons
-HA_CONDITION_TO_ICON: Final[dict[str, str]] = {
-    "clear-night": "mdi:weather-night",
-    "cloudy": "mdi:weather-cloudy",
-    "exceptional": "mdi:alert-circle-outline",
-    "fog": "mdi:weather-fog",
-    "hail": "mdi:weather-hail",
-    "lightning": "mdi:weather-lightning",
-    "lightning-rainy": "mdi:weather-lightning-rainy",
-    "partlycloudy": "mdi:weather-partly-cloudy",
-    "pouring": "mdi:weather-pouring",
-    "rainy": "mdi:weather-rainy",
-    "snowy": "mdi:weather-snowy",
-    "snowy-rainy": "mdi:weather-snowy-rainy",
-    "sunny": "mdi:weather-sunny",
-    "windy": "mdi:weather-windy",
-    "windy-variant": "mdi:weather-windy-variant",
-}
-
-# Nighttime overrides (after sunset, when MeteoSwiss icon code > 100)
-HA_NIGHT_CONDITION_TO_ICON: Final[dict[str, str]] = {
-    "sunny": "mdi:weather-night",
-    "partlycloudy": "mdi:weather-night-partly-cloudy",
-}
+# Home Assistant standard weather conditions supported by the condition enum sensor
+HA_WEATHER_CONDITIONS: Final[tuple[str, ...]] = (
+    "clear-night",
+    "cloudy",
+    "exceptional",
+    "fog",
+    "hail",
+    "lightning",
+    "lightning-rainy",
+    "partlycloudy",
+    "pouring",
+    "rainy",
+    "snowy",
+    "snowy-rainy",
+    "sunny",
+    "windy",
+    "windy-variant",
+)
