@@ -13,12 +13,11 @@ from datetime import datetime
 
 import aiohttp
 import pytest
-
-from custom_components.swiss_meteo.api import (
+from swiss_weather_api import (
+    METEOSWISS_ICON_TO_HA_CONDITION,
     SwissMeteoApiClient,
     find_closest_station,
 )
-from custom_components.swiss_meteo.const import METEOSWISS_ICON_TO_HA_CONDITION
 
 pytestmark = pytest.mark.integration
 

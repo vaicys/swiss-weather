@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from swiss_weather_api import HA_WEATHER_CONDITIONS
 
 from custom_components.swiss_meteo.const import (
     ALL_SENSOR_KEYS,
     FORECAST_INTERVAL_OPTIONS,
-    HA_WEATHER_CONDITIONS,
     STATION_INTERVAL_OPTIONS,
 )
 

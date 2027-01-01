@@ -7,8 +7,8 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
+from swiss_weather_api import format_device_title
 
-from .api import format_device_title
 from .const import ATTRIBUTION, CONF_PLZ, CONF_STATION, CONF_STATION_NAME, DOMAIN
 from .coordinator import SwissMeteoConfigEntry
 

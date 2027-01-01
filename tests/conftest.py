@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-from custom_components.swiss_meteo.api import (
+from swiss_weather_api import (
     PlzDetectionResult,
     PlzGeocodeResult,
 )
+
 from custom_components.swiss_meteo.const import (
     CONF_FORECAST_INTERVAL,
     CONF_LOCATION,

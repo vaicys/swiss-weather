@@ -15,8 +15,8 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from swiss_weather_api import PlzForecastData, SmnObservation
 
-from .api import PlzForecastData, SmnObservation
 from .coordinator import (
     SwissMeteoConfigEntry,
     SwissMeteoForecastCoordinator,

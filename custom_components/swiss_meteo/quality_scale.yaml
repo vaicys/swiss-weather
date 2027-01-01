@@ -10,9 +10,7 @@ rules:
   common-modules: done
   config-flow: done
   config-flow-test-coverage: done
-  dependency-transparency:
-    status: todo
-    comment: API client is currently vendored in api.py; extracting to an open-source PyPI library is only needed if upstreaming to HA Core.
+  dependency-transparency: done
   docs-actions:
     status: exempt
     comment: Integration does not define custom actions.
@@ -87,8 +85,6 @@ rules:
     comment: One service device per config entry; removed automatically when entry is deleted.
 
   # Platinum
-  async-dependency:
-    status: todo
-    comment: Internal API client in api.py is 100% async (aiohttp); PyPI package extraction is only needed if upstreaming to HA Core.
+  async-dependency: done
   inject-websession: done
   strict-typing: done

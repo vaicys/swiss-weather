@@ -9,12 +9,12 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-from custom_components.swiss_meteo import DATA_CLIENT, async_get_shared_client
-from custom_components.swiss_meteo.api import (
+from swiss_weather_api import (
     SwissMeteoConnectionError,
     SwissMeteoDataError,
 )
+
+from custom_components.swiss_meteo import DATA_CLIENT, async_get_shared_client
 from custom_components.swiss_meteo.const import (
     CONF_FORECAST_INTERVAL,
     CONF_PLZ,

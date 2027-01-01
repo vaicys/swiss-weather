@@ -11,11 +11,11 @@ from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-from custom_components.swiss_meteo.api import (
+from swiss_weather_api import (
     SwissMeteoConnectionError,
     SwissMeteoDataError,
 )
+
 from custom_components.swiss_meteo.const import (
     CONF_FORECAST_INTERVAL,
     CONF_LOCATION,

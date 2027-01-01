@@ -20,7 +20,7 @@ CONF_FORECAST_INTERVAL: Final = "forecast_interval"
 DEFAULT_STATION_INTERVAL: Final = 60
 DEFAULT_FORECAST_INTERVAL: Final = 180
 
-# Ordered catalog of all selectable sensor keys (sorted alphabetically by display name)
+# Ordered catalog of all sensor keys (sorted alphabetically by display name)
 ALL_SENSOR_KEYS: Final[tuple[str, ...]] = (
     "condition",
     "dew_point",
@@ -39,7 +39,7 @@ ALL_SENSOR_KEYS: Final[tuple[str, ...]] = (
     "wind_speed",
 )
 
-# Default decimal precision per numeric sensor (shared by entities & setup previews)
+# Default decimal precision per numeric sensor
 SENSOR_DISPLAY_PRECISION: Final[dict[str, int]] = {
     "dew_point": 1,
     "humidity": 0,
@@ -59,89 +59,3 @@ SENSOR_DISPLAY_PRECISION: Final[dict[str, int]] = {
 
 STATION_INTERVAL_OPTIONS: Final[list[int]] = [10, 15, 30, 60]
 FORECAST_INTERVAL_OPTIONS: Final[list[int]] = [10, 30, 60, 180, 360]
-
-# API Endpoints (public, keyless)
-SMN_META_STATIONS_URL: Final = (
-    "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/ogd-smn_meta_stations.csv"
-)
-SMN_STATION_NOW_URL: Final = (
-    "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/{station}/ogd-smn_{station}_t_now.csv"
-)
-PLZ_DETAIL_URL: Final = (
-    "https://app-prod-ws.meteoswiss-app.ch/v1/plzDetail?plz={plz_padded}"
-)
-GEO_ADMIN_IDENTIFY_URL: Final = (
-    "https://api3.geo.admin.ch/rest/services/all/MapServer/identify"
-)
-GEO_ADMIN_SEARCH_URL: Final = (
-    "https://api3.geo.admin.ch/rest/services/api/SearchServer"
-)
-
-REQUEST_TIMEOUT_SECONDS: Final = 15
-USER_AGENT: Final = "swiss-meteo-ha/1.0 (+https://github.com/vaicys/swiss-weather)"
-
-# Exhaustive official MeteoSwiss symbol map (1-42 day; 101-142 night = code - 100)
-# Mapped to Home Assistant standard weather condition strings.
-METEOSWISS_ICON_TO_HA_CONDITION: Final[dict[int, str]] = {
-    1: "sunny",
-    2: "partlycloudy",
-    3: "partlycloudy",
-    4: "cloudy",
-    5: "cloudy",
-    6: "rainy",            # sunny intervals, isolated showers
-    7: "snowy-rainy",      # sunny intervals, isolated sleet
-    8: "snowy",            # sunny intervals, snow showers
-    9: "rainy",            # overcast, some rain showers
-    10: "snowy-rainy",     # overcast, some sleet
-    11: "snowy",           # overcast, some snow showers
-    12: "lightning-rainy", # sunny intervals, chance of thunderstorms
-    13: "lightning-rainy", # sunny intervals, possible thunderstorms
-    14: "rainy",           # very cloudy, light rain
-    15: "snowy-rainy",     # very cloudy, light sleet
-    16: "snowy",           # very cloudy, light snow showers
-    17: "rainy",           # very cloudy, intermittent rain
-    18: "snowy-rainy",     # very cloudy, intermittent sleet
-    19: "snowy",           # very cloudy, intermittent snow
-    20: "pouring",         # very overcast, constant rain
-    21: "snowy-rainy",     # very overcast, frequent sleet
-    22: "snowy",           # very overcast, heavy snow
-    23: "lightning-rainy", # very overcast, slight chance of storms
-    24: "lightning-rainy", # very overcast, storms
-    25: "lightning-rainy", # very cloudy, very stormy
-    26: "partlycloudy",    # high clouds
-    27: "fog",             # stratus
-    28: "fog",             # fog
-    29: "rainy",           # sunny intervals, scattered showers
-    30: "snowy",           # sunny intervals, scattered snow showers
-    31: "snowy-rainy",     # sunny intervals, scattered sleet
-    32: "lightning-rainy", # sunny intervals, thundery showers
-    33: "rainy",           # short sunny intervals, frequent rain
-    34: "snowy",           # short sunny intervals, frequent snowfalls
-    35: "cloudy",          # overcast and dry
-    36: "lightning-rainy", # partly sunny, slightly stormy
-    37: "snowy",           # partly sunny, stormy snow showers
-    38: "lightning-rainy", # overcast, thundery showers
-    39: "snowy-rainy",     # overcast, thundery snow/rain showers
-    40: "lightning-rainy", # very cloudy, slightly stormy
-    41: "lightning-rainy", # overcast, slightly stormy
-    42: "snowy",           # very cloudy, thundery snow showers
-}
-
-# Home Assistant standard weather conditions supported by the condition enum sensor
-HA_WEATHER_CONDITIONS: Final[tuple[str, ...]] = (
-    "clear-night",
-    "cloudy",
-    "exceptional",
-    "fog",
-    "hail",
-    "lightning",
-    "lightning-rainy",
-    "partlycloudy",
-    "pouring",
-    "rainy",
-    "snowy",
-    "snowy-rainy",
-    "sunny",
-    "windy",
-    "windy-variant",
-)

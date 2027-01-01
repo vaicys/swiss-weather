@@ -27,20 +27,6 @@ jobs:
         with:
           category: integration
 
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.14"
-      - name: Install lint and type-check dependencies
-        run: pip install --group lint
-      - name: Run ruff
-        run: ruff check custom_components/swiss_meteo tests
-      - name: Run mypy
-        run: mypy custom_components/swiss_meteo tests
-
   library:
     runs-on: ubuntu-latest
     defaults:
@@ -60,6 +46,20 @@ jobs:
       - name: Run library unit tests
         run: pytest -v --cov=swiss_weather_api --cov-report=term-missing
 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Install lint and type-check dependencies
+        run: pip install --group lint -e ./packages/swiss-weather-api
+      - name: Run ruff
+        run: ruff check custom_components/swiss_meteo tests
+      - name: Run mypy
+        run: mypy custom_components/swiss_meteo tests
+
   unit-tests:
     runs-on: ubuntu-latest
     steps:
@@ -68,7 +68,7 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install test dependencies
-        run: pip install --group test
+        run: pip install --group test -e ./packages/swiss-weather-api
       - name: Run unit tests
         run: pytest -v -m "not integration" --cov=custom_components/swiss_meteo --cov-report=term-missing --cov-fail-under=95
 
@@ -80,12 +80,134 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install test dependencies
-        run: pip install --group test
+        run: pip install --group test -e ./packages/swiss-weather-api
       - name: Run live MeteoSwiss contract tests
-        run: pytest -v -p no:homeassistant -p no:socket tests/test_integration_live.py -m integration
+        run: pytest -v --noconftest -p no:homeassistant -p no:socket tests/test_integration_live.py -m integration
 
-  release:
-    needs: [hassfest, hacs, lint, library, unit-tests, integration-tests]
+  release-library:
+    needs: [hassfest, hacs, library, lint, unit-tests, integration-tests]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/swiss-weather-api
+    permissions:
+      contents: write
+      id-token: write
+    outputs:
+      published: ${{ steps.check.outputs.published }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Check library changes and determine SemVer
+        id: check
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+
+          LATEST_TAG=$(git tag --list "lib-v*" --sort=-v:refname | head -n 1 || true)
+          if [ -n "$LATEST_TAG" ]; then
+            if git diff --quiet "$LATEST_TAG" HEAD -- packages/swiss-weather-api/; then
+              echo "No changes in packages/swiss-weather-api/ since ${LATEST_TAG}; skipping PyPI release."
+              echo "published=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          VERSION=$(python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import subprocess
+
+          pyproject_path = Path("packages/swiss-weather-api/pyproject.toml")
+          content = pyproject_path.read_text(encoding="utf-8")
+          match = re.search(r'^version\s*=\s*"(\d+\.\d+\.\d+)"', content, re.MULTILINE)
+          if not match:
+              raise SystemExit("Could not find SemVer version in packages/swiss-weather-api/pyproject.toml")
+          current = match.group(1)
+
+          existing_tags = set(
+              subprocess.check_output(["git", "tag", "--list", "lib-v*"], text=True).splitlines()
+          )
+
+          # Use pyproject.toml version as-is if manually bumped to an unreleased SemVer;
+          # otherwise auto-increment the patch version.
+          version = current
+          if f"lib-v{version}" in existing_tags:
+              major, minor, patch = (int(p) for p in version.split("."))
+              while f"lib-v{major}.{minor}.{patch}" in existing_tags:
+                  patch += 1
+              version = f"{major}.{minor}.{patch}"
+              updated = re.sub(
+                  r'^version\s*=\s*"\d+\.\d+\.\d+"',
+                  f'version = "{version}"',
+                  content,
+                  count=1,
+                  flags=re.MULTILINE,
+              )
+              pyproject_path.write_text(updated, encoding="utf-8")
+
+          print(version)
+          PY
+          )
+
+          echo "published=true" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+      - name: Build swiss-weather-api distributions
+        if: steps.check.outputs.published == 'true'
+        working-directory: packages/swiss-weather-api
+        run: |
+          pip install build
+          python -m build
+      - name: Publish swiss-weather-api to PyPI
+        if: steps.check.outputs.published == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/swiss-weather-api/dist/
+      - name: Update integration requirement pin and push lib-v tag
+        if: steps.check.outputs.published == 'true'
+        env:
+          LIB_VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+
+          ver = os.environ["LIB_VERSION"]
+
+          manifest_path = Path("custom_components/swiss_meteo/manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          manifest["requirements"] = [f"swiss-weather-api=={ver}"]
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+          root_pyproject = Path("pyproject.toml")
+          root_text = root_pyproject.read_text(encoding="utf-8")
+          root_text = re.sub(
+              r'"swiss-weather-api==[^"]+"',
+              f'"swiss-weather-api=={ver}"',
+              root_text,
+          )
+          root_pyproject.write_text(root_text, encoding="utf-8")
+          PY
+
+          TAG="lib-v${LIB_VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/swiss-weather-api/pyproject.toml custom_components/swiss_meteo/manifest.json pyproject.toml
+          git commit -m "Release swiss-weather-api ${TAG}"
+          git tag "$TAG"
+          git push origin HEAD:main "$TAG"
+
+  release-integration:
+    needs: [hassfest, hacs, library, lint, unit-tests, integration-tests, release-library]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -94,12 +216,14 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          ref: main
       - name: Publish CalVer GitHub Release if custom_components changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git fetch --tags --force
+          git fetch origin main --tags --force
+          git reset --hard origin/main
 
           LATEST_TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')
           if [ -n "$LATEST_TAG" ]; then

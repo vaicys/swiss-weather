@@ -23,9 +23,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
-
-from . import async_get_shared_client
-from .api import (
+from swiss_weather_api import (
     SmnStationInfo,
     SwissMeteoApiClient,
     SwissMeteoConnectionError,
@@ -33,6 +31,8 @@ from .api import (
     format_device_title,
     sort_stations_by_distance,
 )
+
+from . import async_get_shared_client
 from .const import (
     CONF_FORECAST_INTERVAL,
     CONF_LOCATION,

@@ -9,11 +9,11 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-from custom_components.swiss_meteo.api import (
+from swiss_weather_api import (
     PlzForecastData,
     SwissMeteoConnectionError,
 )
+
 from custom_components.swiss_meteo.sensor import (
     FORECAST_SENSOR_DESCRIPTIONS,
     LOCAL_CURRENT_SENSOR_DESCRIPTIONS,

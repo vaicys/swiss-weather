@@ -6,8 +6,8 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util.hass_dict import HassKey
+from swiss_weather_api import SwissMeteoApiClient
 
-from .api import SwissMeteoApiClient
 from .const import (
     CONF_FORECAST_INTERVAL,
     CONF_PLZ,

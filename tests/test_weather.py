@@ -20,11 +20,11 @@ from homeassistant.components.weather.const import (
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-from custom_components.swiss_meteo.api import (
+from swiss_weather_api import (
     PlzForecastData,
     SwissMeteoConnectionError,
 )
+
 from tests.helpers import async_setup_integration, sample_forecast, sample_observation
 
 WEATHER_ENTITY_ID = "weather.swiss_weather_8001_kloten"

@@ -22,12 +22,13 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-
-from .api import PlzForecastData, SmnObservation
-from .const import (
+from swiss_weather_api import (
     HA_WEATHER_CONDITIONS,
-    SENSOR_DISPLAY_PRECISION,
+    PlzForecastData,
+    SmnObservation,
 )
+
+from .const import SENSOR_DISPLAY_PRECISION
 from .coordinator import (
     SwissMeteoConfigEntry,
     SwissMeteoForecastCoordinator,

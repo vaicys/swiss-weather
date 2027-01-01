@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
-from unittest.mock import AsyncMock, MagicMock
 
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-from custom_components.swiss_meteo.api import (
+from swiss_weather_api import (
     DailyForecastItem,
     HourlyForecastItem,
     PlzForecastData,
@@ -97,40 +94,3 @@ async def async_setup_integration(
     result = await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     return result
-
-
-def make_mock_response(
-    *,
-    status: int = 200,
-    headers: dict[str, str] | None = None,
-    body_bytes: bytes | None = None,
-    json_data: Any = None,
-    json_error: Exception | None = None,
-) -> MagicMock:
-    """Create a mock aiohttp response wrapped in an async context manager."""
-    resp = MagicMock()
-    resp.status = status
-    resp.headers = headers or {}
-    if body_bytes is not None:
-        resp.read = AsyncMock(return_value=body_bytes)
-    if json_error is not None:
-        resp.json = AsyncMock(side_effect=json_error)
-    elif json_data is not None:
-        resp.json = AsyncMock(return_value=json_data)
-
-    cm = MagicMock()
-    cm.__aenter__ = AsyncMock(return_value=resp)
-    cm.__aexit__ = AsyncMock(return_value=False)
-    return cm
-
-
-def make_mock_session(*responses: MagicMock, error: Exception | None = None) -> MagicMock:
-    """Create a mock aiohttp.ClientSession returning the given responses in order."""
-    session = MagicMock()
-    if error is not None:
-        session.get = MagicMock(side_effect=error)
-    elif len(responses) == 1:
-        session.get = MagicMock(return_value=responses[0])
-    else:
-        session.get = MagicMock(side_effect=list(responses))
-    return session
