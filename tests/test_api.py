@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock, MagicMock
+from typing import Any
+from unittest.mock import patch
 
+import aiohttp
 import pytest
 
 from custom_components.swiss_meteo.api import (
     SwissMeteoApiClient,
+    SwissMeteoConnectionError,
     SwissMeteoDataError,
     find_closest_station,
     format_device_title,
@@ -22,6 +26,7 @@ from custom_components.swiss_meteo.const import (
     HA_WEATHER_CONDITIONS,
     METEOSWISS_ICON_TO_HA_CONDITION,
 )
+from tests.helpers import make_mock_response, make_mock_session
 
 SAMPLE_STATIONS_CSV = """station_abbr;station_name;station_canton;station_height_masl;station_coordinates_wgs84_lat;station_coordinates_wgs84_lon
 BER;Bern / Zollikofen;BE;552.8;46.990744;7.464061
@@ -40,7 +45,6 @@ def test_map_meteoswiss_icon() -> None:
     assert map_meteoswiss_icon(1) == "sunny"
     assert map_meteoswiss_icon(101) == "clear-night"
     assert map_meteoswiss_icon(2) == "partlycloudy"
-    # Every MeteoSwiss mapped condition + clear-night must be a known HA condition
     all_conditions = set(METEOSWISS_ICON_TO_HA_CONDITION.values()) | {"clear-night"}
     assert all_conditions <= set(HA_WEATHER_CONDITIONS)
     assert map_meteoswiss_icon(102) == "partlycloudy"
@@ -55,9 +59,9 @@ def test_map_meteoswiss_icon() -> None:
 
 
 def test_parse_smn_stations_and_find_closest_for_zurich() -> None:
+    assert find_closest_station([], 47.0, 8.0) is None
     stations = parse_smn_stations_csv(SAMPLE_STATIONS_CSV)
     assert len(stations) == 4
-    # Coordinates for Zürich city center (8001)
     closest = find_closest_station(stations, latitude=47.3769, longitude=8.5417)
     assert closest is not None
     assert closest.abbr == "SMA"
@@ -101,10 +105,7 @@ def test_parse_plz_detail() -> None:
     now = datetime(2026, 12, 21, 18, 0, tzinfo=UTC)
     start_ms = int(now.timestamp() * 1000)
     payload = {
-        "currentWeather": {
-            "temperature": 5.2,
-            "iconV2": 2,
-        },
+        "currentWeather": {"temperature": 5.2, "iconV2": 2},
         "forecast": [
             {
                 "dayDate": "2026-12-21",
@@ -145,62 +146,38 @@ def test_parse_plz_detail() -> None:
 
 
 async def test_async_detect_plz() -> None:
-    mock_resp = MagicMock()
-    mock_resp.status = 200
-    mock_resp.json = AsyncMock(
-        return_value={
-            "results": [
-                {
-                    "attributes": {
-                        "plz": 8001,
-                        "langtext": "Zürich",
-                    }
-                }
-            ]
-        }
+    session = make_mock_session(
+        make_mock_response(
+            json_data={"results": [{"attributes": {"plz": 8001, "langtext": "Zürich"}}]}
+        )
     )
-    mock_cm = MagicMock()
-    mock_cm.__aenter__ = AsyncMock(return_value=mock_resp)
-    mock_cm.__aexit__ = AsyncMock(return_value=False)
-
-    mock_session = MagicMock()
-    mock_session.get = MagicMock(return_value=mock_cm)
-
-    client = SwissMeteoApiClient(mock_session)
+    client = SwissMeteoApiClient(session)
     res = await client.async_detect_plz(47.3769, 8.5417)
     assert res is not None
     assert res.plz == "8001"
     assert res.locality == "Zürich"
-    sent_params = mock_session.get.call_args.kwargs["params"]
-    assert sent_params["tolerance"] == "0"
+    assert session.get.call_args.kwargs["params"]["tolerance"] == "0"
 
 
 async def test_async_geocode_plz_and_sort_stations() -> None:
-    mock_resp = MagicMock()
-    mock_resp.status = 200
-    mock_resp.headers = {}
-    mock_resp.json = AsyncMock(
-        return_value={
-            "results": [
-                {
-                    "attrs": {
-                        "detail": "8001",
-                        "label": "<b>8001 - Zürich</b>",
-                        "lat": 47.3729,
-                        "lon": 8.5416,
+    session = make_mock_session(
+        make_mock_response(
+            json_data={
+                "results": [
+                    {
+                        "attrs": {
+                            "detail": "8001",
+                            "label": "<b>8001 - Zürich</b>",
+                            "lat": 47.3729,
+                            "lon": 8.5416,
+                        }
                     }
-                }
-            ]
-        }
+                ]
+            }
+        )
     )
-    mock_cm = MagicMock()
-    mock_cm.__aenter__ = AsyncMock(return_value=mock_resp)
-    mock_cm.__aexit__ = AsyncMock(return_value=False)
-
-    mock_session = MagicMock()
-    mock_session.get = MagicMock(return_value=mock_cm)
-
-    client = SwissMeteoApiClient(mock_session)
+    client = SwissMeteoApiClient(session)
+    assert await client.async_geocode_plz("ABC") is None
     geo = await client.async_geocode_plz("8001")
     assert geo is not None
     assert geo.plz == "8001"
@@ -215,95 +192,108 @@ async def test_async_geocode_plz_and_sort_stations() -> None:
 
 
 async def test_station_observation_conditional_304_and_dedup() -> None:
-    resp_200 = MagicMock()
-    resp_200.status = 200
-    resp_200.headers = {"ETag": '"abc123"', "Last-Modified": "Mon, 21 Dec 2026 19:40:00 GMT"}
-    resp_200.read = AsyncMock(return_value=SAMPLE_SMN_NOW_CSV.encode("latin-1"))
+    session = make_mock_session(
+        make_mock_response(
+            headers={"ETag": '"abc123"', "Last-Modified": "Mon, 21 Dec 2026 19:40:00 GMT"},
+            body_bytes=SAMPLE_SMN_NOW_CSV.encode("latin-1"),
+        ),
+        make_mock_response(status=304),
+    )
+    client = SwissMeteoApiClient(session)
+    now = 1000.0
 
-    resp_304 = MagicMock()
-    resp_304.status = 304
-    resp_304.headers = {}
+    with patch("custom_components.swiss_meteo.api.time.monotonic", side_effect=lambda: now):
+        obs1 = await client.async_fetch_station_observation("SMA")
+        # Within 60s dedup window: no second HTTP request
+        obs2 = await client.async_fetch_station_observation("SMA")
+        assert obs2 == obs1
+        assert session.get.call_count == 1
 
-    cm_200 = MagicMock()
-    cm_200.__aenter__ = AsyncMock(return_value=resp_200)
-    cm_200.__aexit__ = AsyncMock(return_value=False)
+        # Advance past 60s dedup TTL -> sends conditional GET and reuses cached data on 304
+        now += 120.0
+        obs3 = await client.async_fetch_station_observation("SMA")
 
-    cm_304 = MagicMock()
-    cm_304.__aenter__ = AsyncMock(return_value=resp_304)
-    cm_304.__aexit__ = AsyncMock(return_value=False)
-
-    mock_session = MagicMock()
-    mock_session.get = MagicMock(side_effect=[cm_200, cm_304])
-
-    client = SwissMeteoApiClient(mock_session)
-    obs1 = await client.async_fetch_station_observation("SMA")
-    # Within 60s dedup window: no second HTTP request at all
-    obs2 = await client.async_fetch_station_observation("SMA")
-    assert obs2 == obs1
-    assert mock_session.get.call_count == 1
-
-    # Expire dedup TTL so next request sends conditional headers and gets 304
-    for entry in client._cache.values():
-        entry.fetched_monotonic -= 120.0
-
-    obs3 = await client.async_fetch_station_observation("SMA")
     assert obs3 == obs1
-    assert mock_session.get.call_count == 2
-    sent_headers = mock_session.get.call_args_list[1].kwargs["headers"]
+    assert session.get.call_count == 2
+    sent_headers = session.get.call_args_list[1].kwargs["headers"]
     assert sent_headers["If-None-Match"] == '"abc123"'
     assert sent_headers["If-Modified-Since"] == "Mon, 21 Dec 2026 19:40:00 GMT"
 
 
 async def test_station_catalog_24h_cache_and_plz_304() -> None:
-    resp_stations = MagicMock()
-    resp_stations.status = 200
-    resp_stations.headers = {"ETag": '"stations-v1"'}
-    resp_stations.read = AsyncMock(return_value=SAMPLE_STATIONS_CSV.encode("latin-1"))
-    cm_stations = MagicMock()
-    cm_stations.__aenter__ = AsyncMock(return_value=resp_stations)
-    cm_stations.__aexit__ = AsyncMock(return_value=False)
-
-    mock_session = MagicMock()
-    mock_session.get = MagicMock(return_value=cm_stations)
-    client = SwissMeteoApiClient(mock_session)
-
-    s1 = await client.async_fetch_stations()
-    s2 = await client.async_fetch_stations()
-    assert s1 == s2
-    assert mock_session.get.call_count == 1
-
-    # Mock PLZ 200 followed by 304 Not Modified after dedup TTL expires
-    resp_plz_200 = MagicMock()
-    resp_plz_200.status = 200
-    resp_plz_200.headers = {"ETag": '"plz-v1"'}
-    resp_plz_200.json = AsyncMock(
-        return_value={"currentWeather": {"temperature": 6.0, "iconV2": 1}, "forecast": []}
+    stations_session = make_mock_session(
+        make_mock_response(
+            headers={"ETag": '"stations-v1"'},
+            body_bytes=SAMPLE_STATIONS_CSV.encode("latin-1"),
+        )
     )
-    cm_plz_200 = MagicMock()
-    cm_plz_200.__aenter__ = AsyncMock(return_value=resp_plz_200)
-    cm_plz_200.__aexit__ = AsyncMock(return_value=False)
+    stations_client = SwissMeteoApiClient(stations_session)
+    s1 = await stations_client.async_fetch_stations()
+    s2 = await stations_client.async_fetch_stations()
+    assert s1 == s2
+    assert stations_session.get.call_count == 1
 
-    resp_plz_304 = MagicMock()
-    resp_plz_304.status = 304
-    resp_plz_304.headers = {}
-    cm_plz_304 = MagicMock()
-    cm_plz_304.__aenter__ = AsyncMock(return_value=resp_plz_304)
-    cm_plz_304.__aexit__ = AsyncMock(return_value=False)
+    plz_session = make_mock_session(
+        make_mock_response(
+            headers={"ETag": '"plz-v1"'},
+            json_data={"currentWeather": {"temperature": 6.0, "iconV2": 1}, "forecast": []},
+        ),
+        make_mock_response(status=304),
+    )
+    plz_client = SwissMeteoApiClient(plz_session)
+    now = 2000.0
+    with patch("custom_components.swiss_meteo.api.time.monotonic", side_effect=lambda: now):
+        f1 = await plz_client.async_fetch_plz_forecast("8001")
+        now += 120.0
+        f2 = await plz_client.async_fetch_plz_forecast("8001")
 
-    mock_plz_session = MagicMock()
-    mock_plz_session.get = MagicMock(side_effect=[cm_plz_200, cm_plz_304])
-    plz_client = SwissMeteoApiClient(mock_plz_session)
-
-    f1 = await plz_client.async_fetch_plz_forecast("8001")
-    for entry in plz_client._cache.values():
-        entry.fetched_monotonic -= 120.0
-    f2 = await plz_client.async_fetch_plz_forecast("8001")
     assert f2 == f1
-    assert mock_plz_session.get.call_count == 2
-    assert mock_plz_session.get.call_args_list[1].kwargs["headers"]["If-None-Match"] == '"plz-v1"'
+    assert plz_session.get.call_count == 2
+    assert plz_session.get.call_args_list[1].kwargs["headers"]["If-None-Match"] == '"plz-v1"'
 
     with pytest.raises(SwissMeteoDataError):
         await plz_client.async_fetch_plz_forecast("INVALID")
 
 
+@pytest.mark.parametrize(
+    "method_call",
+    [
+        pytest.param(lambda c: c.async_fetch_stations(), id="fetch_stations"),
+        pytest.param(
+            lambda c: c.async_fetch_station_observation("SMA"),
+            id="fetch_station_observation",
+        ),
+        pytest.param(lambda c: c.async_fetch_plz_forecast("8001"), id="fetch_plz_forecast"),
+        pytest.param(lambda c: c.async_detect_plz(47.37, 8.54), id="detect_plz"),
+    ],
+)
+async def test_api_http_500_raises_connection_error(
+    method_call: Callable[[SwissMeteoApiClient], Awaitable[Any]],
+) -> None:
+    client = SwissMeteoApiClient(make_mock_session(make_mock_response(status=500)))
+    with pytest.raises(SwissMeteoConnectionError):
+        await method_call(client)
 
+
+@pytest.mark.parametrize(
+    "method_call",
+    [
+        pytest.param(
+            lambda c: c.async_fetch_station_observation("SMA"),
+            id="fetch_station_observation",
+        ),
+        pytest.param(lambda c: c.async_detect_plz(47.37, 8.54), id="detect_plz"),
+    ],
+)
+async def test_api_client_error_raises_connection_error(
+    method_call: Callable[[SwissMeteoApiClient], Awaitable[Any]],
+) -> None:
+    client = SwissMeteoApiClient(make_mock_session(error=aiohttp.ClientError("boom")))
+    with pytest.raises(SwissMeteoConnectionError):
+        await method_call(client)
+
+
+async def test_api_invalid_json_raises_data_error() -> None:
+    session = make_mock_session(make_mock_response(json_error=ValueError("bad json")))
+    with pytest.raises(SwissMeteoDataError):
+        await SwissMeteoApiClient(session).async_fetch_plz_forecast("8001")

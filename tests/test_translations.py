@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -24,7 +25,7 @@ EXPECTED_LOCALES = ("en", "de", "fr", "it")
 _PLACEHOLDER_RE = re.compile(r"\{[a-zA-Z0-9_]+\}")
 
 
-def _flatten_keys(data: dict, prefix: str = "") -> dict[str, str]:
+def _flatten_keys(data: dict[str, Any], prefix: str = "") -> dict[str, str]:
     flat: dict[str, str] = {}
     for key, value in data.items():
         path = f"{prefix}.{key}" if prefix else key
@@ -36,8 +37,8 @@ def _flatten_keys(data: dict, prefix: str = "") -> dict[str, str]:
     return flat
 
 
-def _load_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+def _load_json(path: Path) -> dict[str, Any]:
+    return cast("dict[str, Any]", json.loads(path.read_text(encoding="utf-8")))
 
 
 def test_strings_and_english_translation_match_exactly() -> None:
