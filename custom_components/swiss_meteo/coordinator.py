@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import timedelta
-import logging
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -19,13 +20,18 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
+type SwissMeteoConfigEntry = ConfigEntry[SwissMeteoRuntimeData]
+
 
 class SwissMeteoStationCoordinator(DataUpdateCoordinator[SmnObservation]):
     """Coordinator for live SwissMetNet (SMN) weather station observations."""
 
+    config_entry: SwissMeteoConfigEntry
+
     def __init__(
         self,
         hass: HomeAssistant,
+        config_entry: SwissMeteoConfigEntry,
         client: SwissMeteoApiClient,
         station_abbr: str,
         update_interval_minutes: int,
@@ -33,6 +39,7 @@ class SwissMeteoStationCoordinator(DataUpdateCoordinator[SmnObservation]):
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name=f"{DOMAIN}_station_{station_abbr.lower()}",
             update_interval=timedelta(minutes=update_interval_minutes),
         )
@@ -51,9 +58,12 @@ class SwissMeteoStationCoordinator(DataUpdateCoordinator[SmnObservation]):
 class SwissMeteoForecastCoordinator(DataUpdateCoordinator[PlzForecastData]):
     """Coordinator for localized MeteoSwiss PLZ current weather and forecasts."""
 
+    config_entry: SwissMeteoConfigEntry
+
     def __init__(
         self,
         hass: HomeAssistant,
+        config_entry: SwissMeteoConfigEntry,
         client: SwissMeteoApiClient,
         plz: str,
         update_interval_minutes: int,
@@ -61,6 +71,7 @@ class SwissMeteoForecastCoordinator(DataUpdateCoordinator[PlzForecastData]):
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name=f"{DOMAIN}_forecast_{plz}",
             update_interval=timedelta(minutes=update_interval_minutes),
         )

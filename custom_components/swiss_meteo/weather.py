@@ -5,8 +5,8 @@ from __future__ import annotations
 from homeassistant.components.weather import (
     Forecast,
     WeatherEntity,
-    WeatherEntityFeature,
 )
+from homeassistant.components.weather.const import WeatherEntityFeature
 from homeassistant.const import (
     UnitOfPrecipitationDepth,
     UnitOfPressure,
@@ -16,10 +16,15 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from . import SwissMeteoConfigEntry
 from .api import PlzForecastData, SmnObservation
-from .coordinator import SwissMeteoForecastCoordinator, SwissMeteoStationCoordinator
+from .coordinator import (
+    SwissMeteoConfigEntry,
+    SwissMeteoForecastCoordinator,
+    SwissMeteoStationCoordinator,
+)
 from .entity import SwissMeteoEntity
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -40,7 +45,9 @@ async def async_setup_entry(
     )
 
 
-class SwissMeteoWeatherEntity(SwissMeteoEntity, WeatherEntity):
+class SwissMeteoWeatherEntity(
+    SwissMeteoEntity[SwissMeteoForecastCoordinator], WeatherEntity
+):
     """Native Home Assistant weather entity combining SMN station + PLZ forecast."""
 
     _attr_name = None

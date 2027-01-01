@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util.hass_dict import HassKey
 
 from .api import SwissMeteoApiClient
 from .const import (
@@ -18,6 +18,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import (
+    SwissMeteoConfigEntry,
     SwissMeteoForecastCoordinator,
     SwissMeteoRuntimeData,
     SwissMeteoStationCoordinator,
@@ -26,17 +27,14 @@ from .entity import get_entry_value
 
 PLATFORMS: list[Platform] = [Platform.WEATHER, Platform.SENSOR]
 
-type SwissMeteoConfigEntry = ConfigEntry[SwissMeteoRuntimeData]
+DATA_CLIENT: HassKey[SwissMeteoApiClient] = HassKey(DOMAIN)
 
 
 def async_get_shared_client(hass: HomeAssistant) -> SwissMeteoApiClient:
     """Return a shared SwissMeteoApiClient for this HA instance (preserves HTTP cache)."""
-    domain_data = hass.data.setdefault(DOMAIN, {})
-    client: SwissMeteoApiClient | None = domain_data.get("client")
-    if client is None:
-        client = SwissMeteoApiClient(async_get_clientsession(hass))
-        domain_data["client"] = client
-    return client
+    if DATA_CLIENT not in hass.data:
+        hass.data[DATA_CLIENT] = SwissMeteoApiClient(async_get_clientsession(hass))
+    return hass.data[DATA_CLIENT]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SwissMeteoConfigEntry) -> bool:
@@ -53,10 +51,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: SwissMeteoConfigEntry) -
     )
 
     station_coordinator = SwissMeteoStationCoordinator(
-        hass, client, station, station_interval
+        hass, entry, client, station, station_interval
     )
     forecast_coordinator = SwissMeteoForecastCoordinator(
-        hass, client, plz, forecast_interval
+        hass, entry, client, plz, forecast_interval
     )
 
     await station_coordinator.async_config_entry_first_refresh()
@@ -68,19 +66,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: SwissMeteoConfigEntry) -
         forecast_coordinator=forecast_coordinator,
     )
 
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
-
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SwissMeteoConfigEntry) -> bool:
     """Unload a Swiss Meteo config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-
-
-async def _async_update_listener(
-    hass: HomeAssistant, entry: SwissMeteoConfigEntry
-) -> None:
-    """Reload entry when options or configuration are updated."""
-    await hass.config_entries.async_reload(entry.entry_id)
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unload_ok and not any(
+        loaded.entry_id != entry.entry_id
+        for loaded in hass.config_entries.async_loaded_entries(DOMAIN)
+    ):
+        hass.data.pop(DATA_CLIENT, None)
+    return unload_ok

@@ -2,27 +2,23 @@
 
 from __future__ import annotations
 
-import asyncio
 import csv
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import io
 import math
 import re
 import time
-from typing import Any
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any, cast
 
 import aiohttp
 
 from .const import (
     GEO_ADMIN_IDENTIFY_URL,
     GEO_ADMIN_SEARCH_URL,
-    HA_CONDITION_PREVIEW_LABELS,
-    HA_NIGHT_CONDITION_PREVIEW_LABELS,
     METEOSWISS_ICON_TO_HA_CONDITION,
     PLZ_DETAIL_URL,
     REQUEST_TIMEOUT_SECONDS,
-    SENSOR_DISPLAY_PRECISION,
     SMN_META_STATIONS_URL,
     SMN_STATION_NOW_URL,
     USER_AGENT,
@@ -357,7 +353,7 @@ def parse_plz_detail(plz: str, payload: dict[str, Any], now_utc: datetime | None
     icons_3h = graph.get("weatherIcon3hV2") or graph.get("weatherIcon3h")
 
     if isinstance(start_ms, (int, float)) and isinstance(temps_1h, list):
-        now_ms = (now_utc or datetime.now(timezone.utc)).timestamp() * 1000.0
+        now_ms = (now_utc or datetime.now(UTC)).timestamp() * 1000.0
         for hour_idx, raw_temp in enumerate(temps_1h):
             slot_ms = start_ms + hour_idx * 3_600_000
             # Include current hour onward, cap at 72 hours for clean HA forecasts
@@ -384,7 +380,7 @@ def parse_plz_detail(plz: str, payload: dict[str, Any], now_utc: datetime | None
 
             hourly.append(
                 HourlyForecastItem(
-                    datetime_utc=datetime.fromtimestamp(slot_ms / 1000.0, tz=timezone.utc),
+                    datetime_utc=datetime.fromtimestamp(slot_ms / 1000.0, tz=UTC),
                     condition=cond_val,
                     temperature=temp_val,
                     precipitation=precip_hour,
@@ -399,70 +395,6 @@ def parse_plz_detail(plz: str, payload: dict[str, Any], now_utc: datetime | None
         hourly=hourly,
         is_night=is_night,
     )
-
-
-def _format_value(
-    value: float | str | None,
-    unit: str = "",
-    precision: int | None = None,
-) -> str:
-    """Format a live sensor reading for setup preview labels."""
-    if value is None:
-        return "unavailable"
-    if isinstance(value, str):
-        return value
-    if precision is not None:
-        formatted = f"{round(value)}" if precision == 0 else f"{value:.{precision}f}"
-    else:
-        formatted = f"{value:g}"
-    if not unit:
-        return formatted
-    return f"{formatted}{unit}" if unit in ("°", "%") else f"{formatted} {unit}"
-
-
-def build_sensor_preview_options(
-    observation: SmnObservation | None,
-    forecast: PlzForecastData | None,
-) -> list[tuple[str, str]]:
-    """Build (sensor_key, 'Sensor Name (live value)') pairs for the setup checklist."""
-    today = forecast.daily[0] if forecast and len(forecast.daily) > 0 else None
-    tomorrow = forecast.daily[1] if forecast and len(forecast.daily) > 1 else None
-    raw_cond = forecast.current_condition if forecast else None
-    is_night = forecast.is_night if forecast else False
-    if raw_cond is None:
-        cond_preview = None
-    elif is_night and raw_cond in HA_NIGHT_CONDITION_PREVIEW_LABELS:
-        cond_preview = HA_NIGHT_CONDITION_PREVIEW_LABELS[raw_cond]
-    else:
-        cond_preview = HA_CONDITION_PREVIEW_LABELS.get(raw_cond, raw_cond)
-
-    items: list[tuple[str, str, float | str | None, str]] = [
-        ("condition", "Conditions", cond_preview, ""),
-        ("dew_point", "Dew point", observation.dew_point if observation else None, "°C"),
-        ("humidity", "Humidity", observation.humidity if observation else None, "%"),
-        ("precipitation_10m", "Precipitation", observation.precipitation_10m if observation else None, "mm"),
-        ("forecast_today_precipitation", "Precipitation, today", today.precipitation if today else None, "mm"),
-        ("forecast_tomorrow_precipitation", "Precipitation, tomorrow", tomorrow.precipitation if tomorrow else None, "mm"),
-        ("pressure", "Pressure", observation.pressure_qnh if observation else None, "hPa"),
-        ("sunshine_10m", "Sunshine, 10-minute", observation.sunshine_10m if observation else None, "min"),
-        ("local_temperature", "Temperature", forecast.current_temperature if forecast else None, "°C"),
-        ("forecast_today_temp_max", "Temperature, high", today.temperature_max if today else None, "°C"),
-        ("forecast_today_temp_min", "Temperature, low", today.temperature_min if today else None, "°C"),
-        ("station_temperature", "Temperature, station", observation.temperature if observation else None, "°C"),
-        ("wind_bearing", "Wind, bearing", observation.wind_bearing if observation else None, "°"),
-        ("wind_gust", "Wind, gust", observation.wind_gust if observation else None, "km/h"),
-        ("wind_speed", "Wind, speed", observation.wind_speed if observation else None, "km/h"),
-    ]
-
-    items.sort(key=lambda item: item[1].lower())
-
-    return [
-        (
-            key,
-            f"{label} ({_format_value(value, unit, SENSOR_DISPLAY_PRECISION.get(key))})",
-        )
-        for key, label, value, unit in items
-    ]
 
 
 class SwissMeteoApiClient:
@@ -521,7 +453,7 @@ class SwissMeteoApiClient:
                     resp_headers.get("Last-Modified"),
                     None,
                 )
-        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+        except (TimeoutError, aiohttp.ClientError) as err:
             raise SwissMeteoConnectionError(f"Request failed for {url}: {err}") from err
 
     async def _get_json_cached(
@@ -557,7 +489,7 @@ class SwissMeteoApiClient:
                     resp_headers.get("Last-Modified"),
                     None,
                 )
-        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+        except (TimeoutError, aiohttp.ClientError) as err:
             raise SwissMeteoConnectionError(f"Request failed for {url}: {err}") from err
         except ValueError as err:
             raise SwissMeteoDataError(f"Invalid JSON from {url}: {err}") from err
@@ -655,7 +587,7 @@ class SwissMeteoApiClient:
             SMN_META_STATIONS_URL, dedup_ttl=STATIONS_CACHE_TTL_SECONDS
         )
         if raw is None and cached_val is not None:
-            return cached_val
+            return cast("list[SmnStationInfo]", cached_val)
 
         csv_text = (raw or b"").decode("latin-1", errors="replace")
         stations = parse_smn_stations_csv(csv_text)
@@ -678,7 +610,7 @@ class SwissMeteoApiClient:
             url, dedup_ttl=DATA_DEDUP_TTL_SECONDS
         )
         if raw is None and cached_val is not None:
-            return cached_val
+            return cast("SmnObservation", cached_val)
 
         csv_text = (raw or b"").decode("latin-1", errors="replace")
         obs = parse_smn_now_csv(csv_text, default_station=code.upper())
@@ -701,8 +633,10 @@ class SwissMeteoApiClient:
             url, dedup_ttl=DATA_DEDUP_TTL_SECONDS
         )
         if payload is None and cached_val is not None:
-            return cached_val
+            return cast("PlzForecastData", cached_val)
 
+        if not isinstance(payload, dict):
+            raise SwissMeteoDataError("Invalid plzDetail payload")
         forecast = parse_plz_detail(clean_plz, payload)
         self._cache[url] = _HttpCacheEntry(
             value=forecast,

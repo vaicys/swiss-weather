@@ -1,4 +1,4 @@
-"""Clean Home Assistant tests for config, reconfigure, and options flows."""
+"""Clean Home Assistant tests for config and reconfigure flows."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 import voluptuous as vol
-
 from homeassistant.config_entries import SOURCE_RECONFIGURE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -22,11 +21,8 @@ from custom_components.swiss_meteo.api import (
     SmnStationInfo,
 )
 from custom_components.swiss_meteo.const import (
-    ALL_SENSOR_KEYS,
-    CONF_ENABLED_SENSORS,
     CONF_FORECAST_INTERVAL,
     CONF_LOCATION,
-    CONF_LOCATION_NAME,
     CONF_PLZ,
     CONF_STATION,
     CONF_STATION_INTERVAL,
@@ -122,14 +118,13 @@ def mock_api_client() -> Any:
         yield client
 
 
-async def test_reconfigure_preserves_location_station_intervals_and_sensors(
+async def test_reconfigure_preserves_location_station_and_intervals(
     hass: HomeAssistant,
     enable_swiss_meteo: None,
     mock_api_client: AsyncMock,
 ) -> None:
-    """Reconfigure pre-populates saved location, station, intervals, and sensors."""
+    """Reconfigure pre-populates saved location, station, and intervals."""
     saved_location = {"latitude": 47.3389, "longitude": 8.5191}
-    saved_sensors = ["local_temperature", "humidity", "wind_speed"]
 
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -141,7 +136,6 @@ async def test_reconfigure_preserves_location_station_intervals_and_sensors(
             CONF_STATION_NAME: "Zürich / Kloten",
             CONF_STATION_INTERVAL: 15,
             CONF_FORECAST_INTERVAL: 30,
-            CONF_ENABLED_SENSORS: saved_sensors,
         },
     )
     entry.add_to_hass(hass)
@@ -178,7 +172,7 @@ async def test_reconfigure_preserves_location_station_intervals_and_sensors(
     assert fc_int_marker.default() == "30"
     assert fc_int_marker.description == {"suggested_value": "30"}
 
-    # Step 3: Sensors form pre-populates previous sensor checklist
+    # Completing step 2 persists updated data and clears any legacy options
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         user_input={
@@ -187,97 +181,12 @@ async def test_reconfigure_preserves_location_station_intervals_and_sensors(
             CONF_FORECAST_INTERVAL: "30",
         },
     )
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "reconfigure_sensors"
-    sensors_marker = _field_marker(result["data_schema"], CONF_ENABLED_SENSORS)
-    assert sensors_marker.default() == saved_sensors
-    assert sensors_marker.description == {"suggested_value": saved_sensors}
-
-    # Completing reconfigure persists CONF_LOCATION and updated sensor selection
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        user_input={CONF_ENABLED_SENSORS: []},
-    )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_LOCATION] == saved_location
     assert entry.data[CONF_STATION_INTERVAL] == 15
     assert entry.data[CONF_FORECAST_INTERVAL] == 30
-    assert entry.data[CONF_ENABLED_SENSORS] == []
-
-
-async def test_options_flow_preserves_previous_settings_and_empty_sensors(
-    hass: HomeAssistant,
-    enable_swiss_meteo: None,
-    mock_api_client: AsyncMock,
-) -> None:
-    """Options flow pre-populates saved location, intervals, and an empty sensor list."""
-    saved_location = {"latitude": 47.3401, "longitude": 8.5202}
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        unique_id="8041_KLO",
-        data={
-            CONF_PLZ: "8041",
-            CONF_STATION: "SMA",
-            CONF_STATION_NAME: "Zürich / Fluntern",
-            CONF_STATION_INTERVAL: 60,
-            CONF_FORECAST_INTERVAL: 180,
-            CONF_ENABLED_SENSORS: list(ALL_SENSOR_KEYS),
-        },
-        options={
-            CONF_LOCATION: saved_location,
-            CONF_STATION: "KLO",
-            CONF_STATION_INTERVAL: 10,
-            CONF_FORECAST_INTERVAL: 360,
-            CONF_ENABLED_SENSORS: [],
-        },
-    )
-    entry.add_to_hass(hass)
-
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "init"
-    loc_marker = _field_marker(result["data_schema"], CONF_LOCATION)
-    assert loc_marker.default() == saved_location
-    assert loc_marker.description == {"suggested_value": saved_location}
-
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        user_input={CONF_LOCATION: saved_location},
-    )
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "station"
-    assert _field_marker(result["data_schema"], CONF_STATION).description == {
-        "suggested_value": "KLO"
-    }
-    assert _field_marker(result["data_schema"], CONF_STATION_INTERVAL).description == {
-        "suggested_value": "10"
-    }
-    assert _field_marker(result["data_schema"], CONF_FORECAST_INTERVAL).description == {
-        "suggested_value": "360"
-    }
-
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        user_input={
-            CONF_STATION: "KLO",
-            CONF_STATION_INTERVAL: "10",
-            CONF_FORECAST_INTERVAL: "360",
-        },
-    )
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "sensors"
-    sensors_marker = _field_marker(result["data_schema"], CONF_ENABLED_SENSORS)
-    assert sensors_marker.default() == []
-    assert sensors_marker.description == {"suggested_value": []}
-
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        user_input={CONF_ENABLED_SENSORS: []},
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_LOCATION] == saved_location
-    assert result["data"][CONF_LOCATION_NAME] == "Zürich"
+    assert entry.options == {}
 
 
 async def test_legacy_entry_without_saved_location_falls_back_to_plz_geocode(

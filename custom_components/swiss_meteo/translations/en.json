@@ -17,13 +17,6 @@
           "forecast_interval": "Forecast update interval"
         }
       },
-      "sensors": {
-        "title": "Select sensors",
-        "description": "Choose which sensors to enable for {plz} ({station}). Current live readings are shown in parentheses.",
-        "data": {
-          "enabled_sensors": "Enabled sensors"
-        }
-      },
       "reconfigure": {
         "title": "Reconfigure Swiss Weather (MeteoSwiss) — Location",
         "description": "Search for an address, select it manually on the map or manually enter the coordinates",
@@ -39,13 +32,6 @@
           "station_interval": "Weather station update interval",
           "forecast_interval": "Forecast update interval"
         }
-      },
-      "reconfigure_sensors": {
-        "title": "Select sensors",
-        "description": "Choose which sensors to enable for {plz} ({station}). Current live readings are shown in parentheses.",
-        "data": {
-          "enabled_sensors": "Enabled sensors"
-        }
       }
     },
     "error": {
@@ -58,36 +44,23 @@
       "reconfigure_successful": "Swiss Weather (MeteoSwiss) configuration updated."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Swiss Weather (MeteoSwiss) Options — Location",
-        "description": "Search for an address, select it manually on the map or manually enter the coordinates",
-        "data": {
-          "location": "Location"
-        }
-      },
-      "station": {
-        "title": "Select weather station",
-        "description": "Confirm or change the weather station for {plz} (sorted by distance) and update intervals.",
-        "data": {
-          "station": "Weather Station",
-          "station_interval": "Weather station update interval",
-          "forecast_interval": "Forecast update interval"
-        }
-      },
-      "sensors": {
-        "title": "Select sensors",
-        "description": "Choose which sensors to enable for {plz} ({station}). Current live readings are shown in parentheses.",
-        "data": {
-          "enabled_sensors": "Enabled sensors"
-        }
+  "selector": {
+    "station_interval": {
+      "options": {
+        "10": "10 minutes",
+        "15": "15 minutes",
+        "30": "30 minutes",
+        "60": "1 hour"
       }
     },
-    "error": {
-      "cannot_connect": "Unable to connect to MeteoSwiss. Please check your network and try again.",
-      "plz_not_detected": "Could not detect a Swiss postal code for this location. Enter a 4-digit PLZ or pick a location inside Switzerland.",
-      "invalid_station": "Invalid or unreachable weather station code."
+    "forecast_interval": {
+      "options": {
+        "10": "10 minutes",
+        "30": "30 minutes",
+        "60": "1 hour",
+        "180": "3 hours",
+        "360": "6 hours"
+      }
     }
   },
   "entity": {

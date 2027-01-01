@@ -21,20 +21,22 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from . import SwissMeteoConfigEntry
 from .api import PlzForecastData, SmnObservation
 from .const import (
-    ALL_SENSOR_KEYS,
-    CONF_ENABLED_SENSORS,
     HA_CONDITION_TO_ICON,
     HA_NIGHT_CONDITION_TO_ICON,
     SENSOR_DISPLAY_PRECISION,
 )
-from .coordinator import SwissMeteoForecastCoordinator, SwissMeteoStationCoordinator
-from .entity import SwissMeteoEntity, get_entry_value
+from .coordinator import (
+    SwissMeteoConfigEntry,
+    SwissMeteoForecastCoordinator,
+    SwissMeteoStationCoordinator,
+)
+from .entity import SwissMeteoEntity
+
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -60,6 +62,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SENSOR_DISPLAY_PRECISION["station_temperature"],
+        entity_registry_enabled_default=False,
         value_fn=lambda data: data.temperature,
     ),
     SwissMeteoStationSensorDescription(
@@ -78,6 +81,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SENSOR_DISPLAY_PRECISION["dew_point"],
+        entity_registry_enabled_default=False,
         value_fn=lambda data: data.dew_point,
     ),
     SwissMeteoStationSensorDescription(
@@ -87,6 +91,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         device_class=SensorDeviceClass.ATMOSPHERIC_PRESSURE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SENSOR_DISPLAY_PRECISION["pressure"],
+        entity_registry_enabled_default=False,
         value_fn=lambda data: data.pressure_qnh,
     ),
     SwissMeteoStationSensorDescription(
@@ -105,6 +110,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         device_class=SensorDeviceClass.WIND_SPEED,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SENSOR_DISPLAY_PRECISION["wind_gust"],
+        entity_registry_enabled_default=False,
         value_fn=lambda data: data.wind_gust,
     ),
     SwissMeteoStationSensorDescription(
@@ -112,8 +118,10 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         translation_key="wind_bearing",
         icon="mdi:compass-outline",
         native_unit_of_measurement=DEGREE,
+        device_class=SensorDeviceClass.WIND_DIRECTION,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SENSOR_DISPLAY_PRECISION["wind_bearing"],
+        entity_registry_enabled_default=False,
         value_fn=lambda data: data.wind_bearing,
     ),
     SwissMeteoStationSensorDescription(
@@ -133,6 +141,7 @@ STATION_SENSOR_DESCRIPTIONS: tuple[SwissMeteoStationSensorDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SENSOR_DISPLAY_PRECISION["sunshine_10m"],
+        entity_registry_enabled_default=False,
         value_fn=lambda data: data.sunshine_10m,
     ),
 )
@@ -207,6 +216,7 @@ FORECAST_SENSOR_DESCRIPTIONS: tuple[SwissMeteoForecastSensorDescription, ...] = 
         device_class=SensorDeviceClass.PRECIPITATION,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SENSOR_DISPLAY_PRECISION["forecast_tomorrow_precipitation"],
+        entity_registry_enabled_default=False,
         value_fn=lambda data: _daily_field(data, 1, "precipitation"),
     ),
 )
@@ -217,47 +227,30 @@ async def async_setup_entry(
     entry: SwissMeteoConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up selected Swiss Meteo sensor entities."""
+    """Set up Swiss Meteo sensor entities."""
     runtime = entry.runtime_data
-    raw_enabled = get_entry_value(entry, CONF_ENABLED_SENSORS, None)
-    if isinstance(raw_enabled, (list, tuple, set)):
-        enabled_keys = set(raw_enabled)
-    else:
-        enabled_keys = set(ALL_SENSOR_KEYS)
-
-    # Remove previously registered sensors that the user unselected
-    ent_reg = er.async_get(hass)
-    for reg_entry in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
-        if reg_entry.domain != "sensor":
-            continue
-        prefix = f"{entry.entry_id}_"
-        if reg_entry.unique_id.startswith(prefix):
-            sensor_key = reg_entry.unique_id[len(prefix) :]
-            if sensor_key in ALL_SENSOR_KEYS and sensor_key not in enabled_keys:
-                ent_reg.async_remove(reg_entry.entity_id)
 
     entities: list[SensorEntity] = [
         SwissMeteoStationSensor(runtime.station_coordinator, entry, description)
         for description in STATION_SENSOR_DESCRIPTIONS
-        if description.key in enabled_keys
     ]
 
     entities.extend(
         SwissMeteoForecastSensor(runtime.forecast_coordinator, entry, description)
         for description in LOCAL_CURRENT_SENSOR_DESCRIPTIONS
-        if description.key in enabled_keys
     )
 
     entities.extend(
         SwissMeteoForecastSensor(runtime.forecast_coordinator, entry, description)
         for description in FORECAST_SENSOR_DESCRIPTIONS
-        if description.key in enabled_keys
     )
 
     async_add_entities(entities)
 
 
-class SwissMeteoStationSensor(SwissMeteoEntity, SensorEntity):
+class SwissMeteoStationSensor(
+    SwissMeteoEntity[SwissMeteoStationCoordinator], SensorEntity
+):
     """Sensor backed by live SMN 10-minute station observations."""
 
     entity_description: SwissMeteoStationSensorDescription
@@ -280,7 +273,9 @@ class SwissMeteoStationSensor(SwissMeteoEntity, SensorEntity):
         return self.entity_description.value_fn(data)
 
 
-class SwissMeteoForecastSensor(SwissMeteoEntity, SensorEntity):
+class SwissMeteoForecastSensor(
+    SwissMeteoEntity[SwissMeteoForecastCoordinator], SensorEntity
+):
     """Sensor backed by MeteoSwiss PLZ localized current/forecast data."""
 
     entity_description: SwissMeteoForecastSensorDescription

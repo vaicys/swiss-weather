@@ -4,7 +4,7 @@
 
 Bring live Swiss weather conditions and forecasts from **MeteoSwiss** into Home Assistant—no account or API key required.
 
-It provides a Home Assistant weather card with current conditions, hourly and daily forecasts, plus individual sensors for live weather station readings and forecasts. You can pick exactly which sensors you want during setup, with live example readings shown next to each one.
+It provides a Home Assistant weather card with current conditions, hourly and daily forecasts, plus individual sensors for live weather station readings and forecasts. Core sensors are enabled by default, and additional secondary sensors can be enabled anytime from the device's entity list.
 
 ---
 
@@ -25,9 +25,8 @@ During setup, you will be asked to confirm or choose:
 
 1. Your **location in Switzerland** (via address search, map pin, or coordinates) to automatically detect your Swiss postal code (PLZ).
 2. Your **weather station** (sorted by distance with elevation, closest pre-selected) and how often weather station and forecast data should refresh.
-3. Which **sensors** you want to enable—all available sensors start selected with current live readings shown so you can easily uncheck any you do not need.
 
-You can change any of these choices later from the integration's **Configure** or **Reconfigure** menu.
+You can change any of these choices later from the integration's **Reconfigure** menu.
 
 ---
 

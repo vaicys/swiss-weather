@@ -15,7 +15,6 @@ CONF_STATION_NAME: Final = "station_name"
 CONF_LOCATION_NAME: Final = "location_name"
 CONF_STATION_INTERVAL: Final = "station_interval"
 CONF_FORECAST_INTERVAL: Final = "forecast_interval"
-CONF_ENABLED_SENSORS: Final = "enabled_sensors"
 
 # Update interval options (in minutes), aligned with MeteoSwiss data source cadences
 DEFAULT_STATION_INTERVAL: Final = 60
@@ -151,28 +150,4 @@ HA_CONDITION_TO_ICON: Final[dict[str, str]] = {
 HA_NIGHT_CONDITION_TO_ICON: Final[dict[str, str]] = {
     "sunny": "mdi:weather-night",
     "partlycloudy": "mdi:weather-night-partly-cloudy",
-}
-
-# Human-readable preview labels (with emoji) for Home Assistant weather conditions
-HA_CONDITION_PREVIEW_LABELS: Final[dict[str, str]] = {
-    "clear-night": "🌙 Clear, night",
-    "cloudy": "☁️ Cloudy",
-    "exceptional": "⚠️ Exceptional",
-    "fog": "🌫️ Fog",
-    "hail": "🌨️ Hail",
-    "lightning": "⚡ Lightning",
-    "lightning-rainy": "⛈️ Lightning, rainy",
-    "partlycloudy": "⛅ Partly cloudy",
-    "pouring": "🌧️ Pouring",
-    "rainy": "🌧️ Rainy",
-    "snowy": "❄️ Snowy",
-    "snowy-rainy": "🌨️ Snowy, rainy",
-    "sunny": "☀️ Sunny",
-    "windy": "💨 Windy",
-    "windy-variant": "💨 Windy, cloudy",
-}
-
-HA_NIGHT_CONDITION_PREVIEW_LABELS: Final[dict[str, str]] = {
-    "sunny": "🌙 Clear, night",
-    "partlycloudy": "🌙 Partly cloudy",
 }

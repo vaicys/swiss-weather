@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 
 import pytest
 
-from custom_components.swiss_meteo.const import ALL_SENSOR_KEYS, HA_CONDITION_TO_ICON
+from custom_components.swiss_meteo.const import (
+    ALL_SENSOR_KEYS,
+    FORECAST_INTERVAL_OPTIONS,
+    HA_CONDITION_TO_ICON,
+    STATION_INTERVAL_OPTIONS,
+)
 
 COMPONENT_DIR = Path(__file__).resolve().parent.parent / "custom_components" / "swiss_meteo"
 STRINGS_PATH = COMPONENT_DIR / "strings.json"
@@ -73,3 +78,11 @@ def test_translations_cover_all_sensors_and_conditions() -> None:
     assert set(sensor_entries.keys()) == set(ALL_SENSOR_KEYS)
     condition_states = sensor_entries["condition"]["state"]
     assert set(condition_states.keys()) == set(HA_CONDITION_TO_ICON.keys())
+
+    selectors = strings_data["selector"]
+    assert set(selectors["station_interval"]["options"].keys()) == {
+        str(m) for m in STATION_INTERVAL_OPTIONS
+    }
+    assert set(selectors["forecast_interval"]["options"].keys()) == {
+        str(m) for m in FORECAST_INTERVAL_OPTIONS
+    }

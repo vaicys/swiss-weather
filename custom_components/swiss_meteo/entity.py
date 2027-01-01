@@ -2,22 +2,27 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from .api import format_device_title
 from .const import ATTRIBUTION, CONF_PLZ, CONF_STATION, CONF_STATION_NAME, DOMAIN
+from .coordinator import SwissMeteoConfigEntry
 
 
-def get_entry_value(entry: ConfigEntry, key: str, default: object = None) -> object:
+def get_entry_value(entry: ConfigEntry[Any], key: str, default: Any = None) -> Any:
     """Read a setting from entry.options first, falling back to entry.data."""
     if key in entry.options:
         return entry.options[key]
     return entry.data.get(key, default)
 
 
-class SwissMeteoEntity(CoordinatorEntity):
+class SwissMeteoEntity[CoordinatorT: DataUpdateCoordinator[Any]](
+    CoordinatorEntity[CoordinatorT]
+):
     """Base entity sharing common device info and attribution."""
 
     _attr_has_entity_name = True
@@ -25,8 +30,8 @@ class SwissMeteoEntity(CoordinatorEntity):
 
     def __init__(
         self,
-        coordinator: DataUpdateCoordinator,
-        entry: ConfigEntry,
+        coordinator: CoordinatorT,
+        entry: SwissMeteoConfigEntry,
     ) -> None:
         super().__init__(coordinator)
         self._entry = entry
