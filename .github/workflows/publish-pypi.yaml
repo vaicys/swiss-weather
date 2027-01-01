@@ -1,0 +1,55 @@
+name: Publish swiss-weather-api to PyPI
+
+on:
+  push:
+    tags:
+      - "lib-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/swiss-weather-api
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Install build and test dependencies
+        run: pip install build -e . --group lint
+      - name: Lint and type-check library
+        run: |
+          ruff check src tests
+          mypy src tests
+      - name: Run library unit tests
+        run: pytest -v --cov=swiss_weather_api --cov-report=term-missing
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiss-weather-api-dist
+          path: packages/swiss-weather-api/dist/
+
+  publish-pypi:
+    needs: [build]
+    if: startsWith(github.ref, 'refs/tags/lib-v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/swiss-weather-api
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: swiss-weather-api-dist
+          path: dist/
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1

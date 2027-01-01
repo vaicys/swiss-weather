@@ -1,0 +1,87 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "swiss-weather-api"
+version = "1.0.0"
+description = "Async Python client for MeteoSwiss Open Government Data (SwissMetNet) and localized Swiss PLZ weather forecasts"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [
+    { name = "Swiss Weather Contributors" },
+]
+keywords = ["meteoswiss", "weather", "switzerland", "asyncio", "aiohttp", "home-assistant"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Home Automation",
+    "Typing :: Typed",
+]
+dependencies = [
+    "aiohttp>=3.9",
+]
+
+[project.urls]
+Homepage = "https://github.com/vaicys/swiss-weather"
+Repository = "https://github.com/vaicys/swiss-weather"
+Issues = "https://github.com/vaicys/swiss-weather/issues"
+
+[dependency-groups]
+test = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=5.0",
+]
+lint = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+    { include-group = "test" },
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/swiss_weather_api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "UP",
+    "B",
+    "BLE",
+    "SIM",
+    "C4",
+    "PT",
+    "RET",
+    "PIE",
+    "PERF",
+    "RUF",
+    "ASYNC",
+]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+show_error_codes = true
+warn_unreachable = true
