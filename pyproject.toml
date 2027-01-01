@@ -21,6 +21,11 @@ addopts = "-m 'not integration'"
 markers = [
     "integration: live network tests against MeteoSwiss and geo.admin.ch endpoints",
 ]
+filterwarnings = [
+    "error",
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:backoff",
+    "ignore:Inheritance class HomeAssistantApplication from web.Application is discouraged:DeprecationWarning:homeassistant.components.http.server",
+]
 
 [tool.ruff]
 target-version = "py312"

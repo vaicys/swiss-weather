@@ -23,6 +23,7 @@ TRANSLATIONS_DIR = COMPONENT_DIR / "translations"
 EXPECTED_LOCALES = ("en", "de", "fr", "it")
 
 _PLACEHOLDER_RE = re.compile(r"\{[a-zA-Z0-9_]+\}")
+_KEY_REF_RE = re.compile(r"^\[%key:component::swiss_meteo::(.+)%\]$")
 
 
 def _flatten_keys(data: dict[str, Any], prefix: str = "") -> dict[str, str]:
@@ -41,15 +42,31 @@ def _load_json(path: Path) -> dict[str, Any]:
     return cast("dict[str, Any]", json.loads(path.read_text(encoding="utf-8")))
 
 
+def _resolve_key_refs(data: dict[str, Any]) -> dict[str, Any]:
+    """Resolve Home Assistant [%key:component::swiss_meteo::...%] references."""
+    flat = _flatten_keys(data)
+
+    def _resolve_node(node: Any) -> Any:
+        if isinstance(node, dict):
+            return {k: _resolve_node(v) for k, v in node.items()}
+        if isinstance(node, str) and (match := _KEY_REF_RE.fullmatch(node)):
+            target_path = match.group(1).replace("::", ".")
+            assert target_path in flat, f"Unresolved key reference: {node}"
+            return _resolve_node(flat[target_path])
+        return node
+
+    return cast("dict[str, Any]", _resolve_node(data))
+
+
 def test_strings_and_english_translation_match_exactly() -> None:
-    strings_data = _load_json(STRINGS_PATH)
+    strings_data = _resolve_key_refs(_load_json(STRINGS_PATH))
     en_data = _load_json(TRANSLATIONS_DIR / "en.json")
     assert en_data == strings_data
 
 
 @pytest.mark.parametrize("locale", EXPECTED_LOCALES)
 def test_translation_keys_and_placeholders_match_strings(locale: str) -> None:
-    strings_flat = _flatten_keys(_load_json(STRINGS_PATH))
+    strings_flat = _flatten_keys(_resolve_key_refs(_load_json(STRINGS_PATH)))
     locale_path = TRANSLATIONS_DIR / f"{locale}.json"
     assert locale_path.is_file(), f"Missing translation file: {locale_path}"
     locale_flat = _flatten_keys(_load_json(locale_path))

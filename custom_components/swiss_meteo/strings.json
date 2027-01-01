@@ -19,18 +19,18 @@
       },
       "reconfigure": {
         "title": "Reconfigure Swiss Weather (MeteoSwiss) — Location",
-        "description": "Search for an address, select it manually on the map or manually enter the coordinates",
+        "description": "[%key:component::swiss_meteo::config::step::user::description%]",
         "data": {
-          "location": "Location"
+          "location": "[%key:component::swiss_meteo::config::step::user::data::location%]"
         }
       },
       "reconfigure_station": {
-        "title": "Select weather station",
+        "title": "[%key:component::swiss_meteo::config::step::station::title%]",
         "description": "Confirm or change the weather station for {plz} (sorted by distance) and update intervals.",
         "data": {
-          "station": "Weather Station",
-          "station_interval": "Weather station update interval",
-          "forecast_interval": "Forecast update interval"
+          "station": "[%key:component::swiss_meteo::config::step::station::data::station%]",
+          "station_interval": "[%key:component::swiss_meteo::config::step::station::data::station_interval%]",
+          "forecast_interval": "[%key:component::swiss_meteo::config::step::station::data::forecast_interval%]"
         }
       }
     },
